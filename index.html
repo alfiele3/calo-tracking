@@ -492,11 +492,12 @@
           return {
             foods: Array.isArray(parsed.foods) && parsed.foods.length ? parsed.foods.map(normalizeFood) : DEFAULT_FOODS.map(normalizeFood),
             logs: parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {},
-            goals: { ...DEFAULT_GOALS, ...(parsed.goals || {}) }
+            goals: { ...DEFAULT_GOALS, ...(parsed.goals || {}) },
+            goalsDirty: Boolean(parsed.goalsDirty)
           };
         }
       } catch (e) {}
-      return { foods: DEFAULT_FOODS.map(normalizeFood), logs: {}, goals: { ...DEFAULT_GOALS } };
+      return { foods: DEFAULT_FOODS.map(normalizeFood), logs: {}, goals: { ...DEFAULT_GOALS }, goalsDirty: false };
     }
 
     function saveState() {
@@ -569,7 +570,15 @@
           state.foods = data.foods.map(f => normalizeFood({ ...f, fiber: f.fiber ?? 0, sugar: f.sugar ?? 0 }));
         }
         if (data.logs && typeof data.logs === 'object') state.logs = data.logs;
-        if (data.goals && typeof data.goals === 'object') state.goals = { ...state.goals, ...data.goals };
+        if (data.goals && typeof data.goals === 'object') {
+          if (state.goalsDirty) {
+            postToSheet({ action: 'updateGoals', goals: state.goals }).then(ok => {
+              if (ok) { state.goalsDirty = false; saveState(); }
+            });
+          } else {
+            state.goals = { ...state.goals, ...data.goals };
+          }
+        }
         saveState();
         renderAll();
         updateSyncBadge('Đã kết nối', true);
@@ -1212,20 +1221,45 @@
       downloadCsv(rows, 'bang_thuc_pham.csv');
     });
 
-    ['goalProInput', 'goalCarbInput', 'goalFatInput'].forEach(id => document.getElementById(id).addEventListener('input', updateMacroCalCheck));
-    document.getElementById('goalsForm').addEventListener('submit', (e) => {
-      e.preventDefault();
+    function readAndSaveGoalsLocal() {
+      const nextCal = Number(document.getElementById('goalCalInput').value);
       state.goals = {
-        cal: Math.max(500, Math.round(Number(document.getElementById('goalCalInput').value) || 2200)),
+        cal: nextCal > 0 ? Math.round(nextCal) : state.goals.cal,
         pro: Math.max(0, round1(document.getElementById('goalProInput').value)),
         carb: Math.max(0, round1(document.getElementById('goalCarbInput').value)),
         fat: Math.max(0, round1(document.getElementById('goalFatInput').value)),
         fiber: Math.max(0, round1(document.getElementById('goalFiberInput').value)),
         sugar: Math.max(0, round1(document.getElementById('goalSugarInput').value))
       };
-      saveState(); renderSummary();
-      if (sheetCfg.url) postToSheet({ action: 'updateGoals', goals: state.goals });
-      showToast('Đã lưu mục tiêu');
+      state.goalsDirty = true;
+      saveState();
+      renderSummary();
+      if (!document.getElementById('tab-trends').classList.contains('hidden')) renderCharts();
+    }
+
+    ['goalCalInput', 'goalProInput', 'goalCarbInput', 'goalFatInput', 'goalFiberInput', 'goalSugarInput'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        updateMacroCalCheck();
+        readAndSaveGoalsLocal();
+      });
+      document.getElementById(id).addEventListener('change', readAndSaveGoalsLocal);
+    });
+
+    document.getElementById('goalsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      readAndSaveGoalsLocal();
+      if (sheetCfg.url) {
+        const ok = await postToSheet({ action: 'updateGoals', goals: state.goals });
+        if (ok) {
+          state.goalsDirty = false;
+          saveState();
+          showToast('Đã lưu mục tiêu & đồng bộ Google Sheets');
+        } else {
+          showToast('Đã lưu trên máy (chưa đồng bộ được Sheets)');
+        }
+      } else {
+        showToast('Đã lưu mục tiêu trên máy');
+      }
     });
 
     document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
