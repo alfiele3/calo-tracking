@@ -561,29 +561,45 @@
       if (!sheetCfg.url) return false;
       const status = document.getElementById('sheetSyncStatus');
       try {
-        updateSyncBadge('Đang tải...', true);
+        updateSyncBadge('Đang đồng bộ...', true);
+        // Nếu người dùng đã sửa mục tiêu trên máy, đẩy lên Sheets TRƯỚC khi tải về
+        if (state.goalsDirty) {
+          const pushed = await postToSheet({ action: 'updateGoals', goals: state.goals });
+          if (pushed) {
+            state.goalsDirty = false;
+            saveState();
+          }
+        }
         const sep = sheetCfg.url.includes('?') ? '&' : '?';
         const res = await fetch(`${sheetCfg.url}${sep}token=${encodeURIComponent(sheetCfg.token || '')}`);
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Lỗi không xác định');
         if (Array.isArray(data.foods) && data.foods.length > 0) {
-          state.foods = data.foods.map(f => normalizeFood({ ...f, fiber: f.fiber ?? 0, sugar: f.sugar ?? 0 }));
+          // Giữ lại chỉ số Xơ / Đường cục bộ nếu trên Sheets chưa có cột tương ứng
+          const localMap = {};
+          state.foods.forEach(lf => { localMap[String(lf.name || '').trim().toLowerCase()] = lf; });
+          state.foods = data.foods.map(f => {
+            const lf = localMap[String(f.name || '').trim().toLowerCase()];
+            return normalizeFood({
+              ...f,
+              fiber: f.fiber ?? (lf ? lf.fiber : 0),
+              sugar: f.sugar ?? (lf ? lf.sugar : 0)
+            });
+          });
         }
         if (data.logs && typeof data.logs === 'object') state.logs = data.logs;
-        if (data.goals && typeof data.goals === 'object') {
-          if (state.goalsDirty) {
-            postToSheet({ action: 'updateGoals', goals: state.goals }).then(ok => {
-              if (ok) { state.goalsDirty = false; saveState(); }
-            });
-          } else {
-            state.goals = { ...state.goals, ...data.goals };
-          }
+        if (data.goals && typeof data.goals === 'object' && !state.goalsDirty) {
+          state.goals = { ...state.goals, ...data.goals };
         }
         saveState();
         renderAll();
         updateSyncBadge('Đã kết nối', true);
-        if (status) status.textContent = 'Đồng bộ thành công lúc ' + new Date().toLocaleTimeString('vi-VN');
-        if (showFeedback) showToast('Đã tải dữ liệu từ Google Sheets');
+        if (status) {
+          status.textContent = state.goalsDirty
+            ? 'Đã tải dữ liệu (chưa đẩy được mục tiêu mới lên Sheets — hãy kiểm tra quyền triển khai Code.gs).'
+            : 'Đồng bộ thành công lúc ' + new Date().toLocaleTimeString('vi-VN') + ' · Mục tiêu: ' + state.goals.cal + ' kcal';
+        }
+        if (showFeedback) showToast(state.goalsDirty ? 'Đã tải món & nhật ký (giữ mục tiêu mới trên máy)' : 'Đã đồng bộ dữ liệu với Google Sheets');
         return true;
       } catch (err) {
         updateSyncBadge('Lỗi đồng bộ', false);
