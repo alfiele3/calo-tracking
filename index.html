@@ -371,8 +371,9 @@
         <p class="text-[11px] text-slate-400">Dán Gemini API Key cá nhân (chỉ lưu trên trình duyệt của bạn, không gắn cứng lên GitHub) để mỗi khi bấm <strong>Chụp ảnh</strong> app tự động phân tích món ăn ngay.</p>
         <div class="flex gap-2">
           <input id="apiKeyInput" type="password" placeholder="Dán Gemini API Key..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white" />
-          <button type="button" id="saveApiKeyBtn" class="px-3.5 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-bold">Lưu</button>
-          <button type="button" id="clearApiKeyBtn" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Xoá</button>
+          <button type="button" id="saveApiKeyBtn" class="px-3 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-bold">Lưu</button>
+          <button type="button" id="testApiKeyBtn" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Thử</button>
+          <button type="button" id="clearApiKeyBtn" class="px-2.5 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Xoá</button>
         </div>
         <div id="apiKeyStatus" class="text-[11px] text-slate-400"></div>
       </div>
@@ -437,6 +438,7 @@
     const STORAGE_KEY = 'gym_calo_tracker_v2';
     const OLD_STORAGE_KEY = 'gym_calo_tracker_v1';
     const API_KEY_STORAGE = 'gym_calo_gemini_key_v1';
+    const API_MODEL_STORAGE = 'gym_calo_gemini_model_v1';
     const SHEET_CFG_STORAGE = 'gym_calo_sheet_cfg_v1';
 
     const DEFAULT_GOALS = { cal: 2200, pro: 160, carb: 220, fat: 70, fiber: 28, sugar: 50 };
@@ -524,6 +526,37 @@
         if (key) localStorage.setItem(API_KEY_STORAGE, key);
         else localStorage.removeItem(API_KEY_STORAGE);
       } catch (e) {}
+    }
+    function getSavedModel() {
+      try { return localStorage.getItem(API_MODEL_STORAGE) || 'gemini-helium'; } catch (e) { return 'gemini-helium'; }
+    }
+    function saveModel(m) {
+      try { if (m) localStorage.setItem(API_MODEL_STORAGE, m); } catch (e) {}
+    }
+    async function discoverModels(apiKey) {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+        headers: { 'x-goog-api-key': apiKey }
+      });
+      if (!res.ok) {
+        let d = `HTTP ${res.status}`;
+        try { const j = await res.json(); if (j?.error?.message) d += ': ' + j.error.message; } catch (_) {}
+        throw new Error(d);
+      }
+      const data = await res.json();
+      const list = (data.models || [])
+        .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => String(m.name || '').replace(/^models\//, ''))
+        .filter(n => n && !n.includes('tts') && !n.includes('live') && !n.includes('embedding') && !n.includes('imagen') && !n.includes('veo'));
+      // Sort prioritizing helium -> flash-lite -> flash -> pro
+      const score = (n) => {
+        const l = n.toLowerCase();
+        if (l.includes('helium')) return 0;
+        if (l.includes('flash-lite')) return 1;
+        if (l.includes('flash')) return 2;
+        if (l.includes('hydrogen')) return 3;
+        return 4;
+      };
+      return list.sort((a, b) => score(a) - score(b) || b.localeCompare(a));
     }
 
     let state = loadState();
@@ -876,18 +909,41 @@
       const foodListText = state.foods.map(f => `- ${f.id}: ${f.name}`).join('\n');
       const prompt = `Nhìn ảnh bữa ăn này và liệt kê các món chính kèm khối lượng ước lượng (gram). Ưu tiên ghép với danh sách sau nếu khớp:\n${foodListText}\n\nChỉ trả về JSON mảng: [{"foodId":"id trong danh sách hoặc chuỗi rỗng","detectedName":"tên tiếng Việt","grams":150}].`;
 
+      const savedModel = getSavedModel();
+      const modelsToTry = Array.from(new Set([savedModel, 'gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']));
+      let lastErr = '';
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: currentScanMime, data: currentScanBase64 } }] }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]');
+        let data = null;
+        for (const modelName of modelsToTry) {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey
+            },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: currentScanMime, data: currentScanBase64 } }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+          if (res.ok) {
+            data = await res.json();
+            saveModel(modelName);
+            break;
+          } else {
+            let msg = `HTTP ${res.status}`;
+            try {
+              const errJson = await res.json();
+              if (errJson?.error?.message) msg += `: ${errJson.error.message}`;
+            } catch (_) {}
+            lastErr = `[${modelName}] ${msg}`;
+            if (res.status === 400 || res.status === 401 || res.status === 403) break;
+          }
+        }
+        if (!data) throw new Error(lastErr || 'Không gọi được model AI');
+        const rawText = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]').trim();
+        const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+        const parsed = JSON.parse(cleaned);
         if (!Array.isArray(parsed) || parsed.length === 0) {
           document.getElementById('scanSubStatus').textContent = 'Không nhận diện rõ món ăn.';
           box.innerHTML = `<p class="text-xs text-slate-300">Không nhận diện được món nào. Hãy chọn nhanh ở khung bên dưới.</p>`;
@@ -899,7 +955,7 @@
         retryBtn.classList.remove('hidden');
       } catch (err) {
         document.getElementById('scanSubStatus').textContent = 'Lỗi nhận diện AI.';
-        box.innerHTML = `<p class="text-xs text-rose-400">Không gọi được Gemini API (${escapeHtml(err.message)}). Kiểm tra lại API Key ở Cài đặt hoặc chọn thủ công.</p>`;
+        box.innerHTML = `<p class="text-xs text-rose-400 break-words">Không gọi được Gemini API (${escapeHtml(err.message)}). Kiểm tra lại API Key ở Cài đặt hoặc chọn thủ công.</p>`;
         retryBtn.classList.remove('hidden');
       }
     }
@@ -1283,6 +1339,39 @@
       saveApiKey(key); updateApiKeyStatus();
       showToast(key ? 'Đã lưu Gemini API Key' : 'Đã xoá API Key');
     });
+    document.getElementById('testApiKeyBtn').addEventListener('click', async () => {
+      const key = document.getElementById('apiKeyInput').value.trim() || getSavedApiKey();
+      const status = document.getElementById('apiKeyStatus');
+      if (!key) { showToast('Hãy dán Gemini API Key trước'); return; }
+      status.textContent = 'Đang dò danh sách model khả dụng trên API Key...';
+      try {
+        const available = await discoverModels(key);
+        if (available.length === 0) throw new Error('Key hợp lệ nhưng không tìm thấy model hỗ trợ generateContent.');
+        const candidates = Array.from(new Set(['gemini-helium', ...available.slice(0, 4)]));
+        let working = '';
+        let lastErr = '';
+        for (const m of candidates) {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify({ contents: [{ parts: [{ text: 'OK' }] }] })
+          });
+          if (res.ok) { working = m; break; }
+          let detail = `HTTP ${res.status}`;
+          try { const j = await res.json(); if (j?.error?.message) detail += ': ' + j.error.message; } catch (_) {}
+          lastErr = `[${m}] ${detail}`;
+        }
+        if (!working) throw new Error(lastErr || 'Không model nào phản hồi OK');
+        saveApiKey(key);
+        saveModel(working);
+        status.textContent = `Key hoạt động tốt! Đã tự chọn model: ${working}`;
+        showToast(`OK! Đang dùng model ${working}`);
+      } catch (err) {
+        status.textContent = 'Lỗi API Key: ' + (err.message || 'Không kết nối được');
+        showToast('Key lỗi — xem chi tiết bên dưới');
+      }
+    });
+
     document.getElementById('clearApiKeyBtn').addEventListener('click', () => {
       document.getElementById('apiKeyInput').value = '';
       saveApiKey(''); updateApiKeyStatus();
