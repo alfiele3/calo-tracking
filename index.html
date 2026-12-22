@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Theo dõi Calo & Macro</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .tab-active { background: #0f172a; color: #ffffff; }
+    .tab-inactive { background: #f1f5f9; color: #475569; }
+    input[type="number"]::-webkit-inner-spin-button { opacity: 1; }
+    .excel-cell {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 13px;
+      transition: all 0.15s;
+    }
+    .excel-cell:hover { background: #f8fafc; border-color: #e2e8f0; }
+    .excel-cell:focus { background: #ffffff; border-color: #10b981; outline: none; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.15); }
+    .excel-grid th, .excel-grid td { border-right: 1px solid #f1f5f9; }
+    .excel-grid th:last-child, .excel-grid td:last-child { border-right: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <div class="max-w-5xl mx-auto px-4 py-5 pb-16">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl font-bold tracking-tight text-slate-900">Theo dõi Calo &amp; Macro</h1>
+          <button type="button" id="syncBadgeBtn" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 hover:bg-slate-300 transition">Lưu trên máy</button>
+        </div>
+        <p class="text-xs text-slate-500 mt-0.5">Bảng thực phẩm kiểu Excel + Chọn món tự tính + Quét camera + Đồng bộ Google Sheets</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="prevDayBtn" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 text-sm font-medium" aria-label="Ngày trước">&larr;</button>
+        <input id="datePicker" type="date" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <button id="nextDayBtn" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 text-sm font-medium" aria-label="Ngày sau">&rarr;</button>
+      </div>
+    </header>
+
+    <!-- Navigation tabs -->
+    <nav class="flex gap-2 mb-5 overflow-x-auto pb-1">
+      <button data-tab="log" class="tab-btn tab-active px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">Nhật ký hôm nay</button>
+      <button data-tab="scan" class="tab-btn tab-inactive px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">Quét camera / ảnh</button>
+      <button data-tab="foods" class="tab-btn tab-inactive px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">Bảng thực phẩm (Excel)</button>
+      <button data-tab="trends" class="tab-btn tab-inactive px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">Thống kê 7 ngày</button>
+      <button data-tab="goals" class="tab-btn tab-inactive px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">Mục tiêu &amp; Đồng bộ</button>
+    </nav>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg max-w-[90vw] text-center"></div>
+
+    <!-- TAB 1: DAILY LOG -->
+    <section id="tab-log" class="space-y-4">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>Calo (kcal)</span>
+            <span id="calPct" class="font-semibold text-emerald-600">0%</span>
+          </div>
+          <div class="text-xl font-bold text-slate-900"><span id="calTotal">0</span> <span class="text-xs font-normal text-slate-400">/ <span id="calGoalLbl">2200</span></span></div>
+          <div class="w-full h-2 bg-slate-100 rounded-full mt-2 overflow-hidden">
+            <div id="calBar" class="h-full bg-emerald-500 rounded-full transition-all" style="width:0%"></div>
+          </div>
+          <div id="calRemain" class="text-[11px] text-slate-500 mt-1.5">Còn lại: 2200 kcal</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>Protein (g)</span>
+            <span id="proPct" class="font-semibold text-blue-600">0%</span>
+          </div>
+          <div class="text-xl font-bold text-slate-900"><span id="proTotal">0</span> <span class="text-xs font-normal text-slate-400">/ <span id="proGoalLbl">160</span>g</span></div>
+          <div class="w-full h-2 bg-slate-100 rounded-full mt-2 overflow-hidden">
+            <div id="proBar" class="h-full bg-blue-500 rounded-full transition-all" style="width:0%"></div>
+          </div>
+          <div id="proRemain" class="text-[11px] text-slate-500 mt-1.5">Còn lại: 160 g</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>Carb (g)</span>
+            <span id="carbPct" class="font-semibold text-amber-600">0%</span>
+          </div>
+          <div class="text-xl font-bold text-slate-900"><span id="carbTotal">0</span> <span class="text-xs font-normal text-slate-400">/ <span id="carbGoalLbl">220</span>g</span></div>
+          <div class="w-full h-2 bg-slate-100 rounded-full mt-2 overflow-hidden">
+            <div id="carbBar" class="h-full bg-amber-500 rounded-full transition-all" style="width:0%"></div>
+          </div>
+          <div id="carbRemain" class="text-[11px] text-slate-500 mt-1.5">Còn lại: 220 g</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>Fat (g)</span>
+            <span id="fatPct" class="font-semibold text-rose-600">0%</span>
+          </div>
+          <div class="text-xl font-bold text-slate-900"><span id="fatTotal">0</span> <span class="text-xs font-normal text-slate-400">/ <span id="fatGoalLbl">70</span>g</span></div>
+          <div class="w-full h-2 bg-slate-100 rounded-full mt-2 overflow-hidden">
+            <div id="fatBar" class="h-full bg-rose-500 rounded-full transition-all" style="width:0%"></div>
+          </div>
+          <div id="fatRemain" class="text-[11px] text-slate-500 mt-1.5">Còn lại: 70 g</div>
+        </div>
+      </div>
+
+      <!-- Quick Add Form -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold text-slate-900">Chọn món ăn &amp; tự tính</h2>
+          <div class="flex items-center gap-2">
+            <span id="previewBadge" class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">0 kcal · 0g P</span>
+            <button type="button" id="quickScanJumpBtn" class="px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition">Quét camera</button>
+          </div>
+        </div>
+        <form id="addEntryForm" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Bữa ăn</label>
+            <select id="mealSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Sáng">Sáng</option>
+              <option value="Trưa">Trưa</option>
+              <option value="Chiều / Trước tập">Chiều / Trước tập</option>
+              <option value="Tối">Tối</option>
+              <option value="Phụ">Phụ</option>
+            </select>
+          </div>
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Món ăn (từ bảng thực phẩm)</label>
+            <select id="foodSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Khối lượng (g)</label>
+            <input id="gramInput" type="number" min="1" step="1" value="150" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="w-full py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">+ Thêm</button>
+          </div>
+        </form>
+        <div class="flex flex-wrap gap-1.5 mt-3">
+          <span class="text-[11px] text-slate-400 mr-1 self-center">Chọn nhanh gram:</span>
+          <button type="button" data-gram="50" class="gram-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">50g</button>
+          <button type="button" data-gram="100" class="gram-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">100g</button>
+          <button type="button" data-gram="150" class="gram-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">150g</button>
+          <button type="button" data-gram="200" class="gram-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">200g</button>
+          <button type="button" data-gram="250" class="gram-chip px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">250g</button>
+        </div>
+      </div>
+
+      <!-- Daily Meal List -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-slate-900">Các bữa đã ghi <span id="entryCount" class="text-xs font-normal text-slate-400">(0 món)</span></h2>
+          <div class="flex items-center gap-2">
+            <button id="exportCsvBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition">Xuất CSV (nhật ký)</button>
+            <button id="clearDayBtn" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-medium transition">Xoá ngày này</button>
+          </div>
+        </div>
+        <div id="entriesContainer" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CAMERA / PHOTO SCANNER -->
+    <section id="tab-scan" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Mở camera &amp; nhận diện món ăn</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Chụp ảnh bữa ăn rồi đối chiếu trực tiếp với bảng thực phẩm để thêm nhanh vào nhật ký.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-medium text-slate-600">Bữa:</label>
+            <select id="scanMealSelect" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-slate-50">
+              <option value="Sáng">Sáng</option>
+              <option value="Trưa">Trưa</option>
+              <option value="Chiều / Trước tập">Chiều / Trước tập</option>
+              <option value="Tối">Tối</option>
+              <option value="Phụ">Phụ</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="openCameraBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition">Mở camera trực tiếp</button>
+          <label class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer transition inline-flex items-center">
+            <span>Chụp / Chọn ảnh từ máy</span>
+            <input id="photoFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
+          </label>
+          <button type="button" id="stopCameraBtn" class="hidden px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-medium transition">Tắt camera</button>
+        </div>
+
+        <div id="cameraStatusMsg" class="hidden text-xs px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200"></div>
+
+        <div id="cameraBox" class="hidden relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-200">
+          <video id="cameraVideo" autoplay playsinline muted class="w-full max-h-80 object-cover"></video>
+          <div class="p-3 bg-slate-900/90 flex justify-center gap-3">
+            <button type="button" id="captureFrameBtn" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold transition">Chụp khung hình</button>
+          </div>
+        </div>
+        <canvas id="captureCanvas" class="hidden"></canvas>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-3">
+            <div class="border border-dashed border-slate-300 rounded-2xl bg-slate-50 min-h-[220px] flex items-center justify-center overflow-hidden p-2">
+              <img id="scanPreviewImg" alt="Ảnh bữa ăn" class="hidden max-w-full max-h-72 rounded-xl object-contain" />
+              <div id="scanPlaceholder" class="text-center text-xs text-slate-400 px-4">
+                <p class="font-medium text-slate-500 mb-1">Chưa có ảnh bữa ăn</p>
+                <p>Bấm "Mở camera trực tiếp" hoặc "Chụp / Chọn ảnh từ máy" để bắt đầu.</p>
+              </div>
+            </div>
+
+            <details class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <summary class="text-xs font-semibold text-slate-700 cursor-pointer select-none">Tự động nhận diện bằng AI (tuỳ chọn dùng Gemini API Key)</summary>
+              <div class="mt-2.5 space-y-2">
+                <p class="text-[11px] text-slate-500">Không gắn cứng API Key lên GitHub — chỉ nhập key trên máy của bạn và lưu tại trình duyệt.</p>
+                <div class="flex gap-2">
+                  <input id="apiKeyInput" type="password" placeholder="Dán Gemini API Key..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <button type="button" id="saveApiKeyBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium">Lưu</button>
+                  <button type="button" id="clearApiKeyBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-medium">Xoá</button>
+                </div>
+                <div id="apiKeyStatus" class="text-[11px] text-slate-500"></div>
+              </div>
+            </details>
+
+            <button type="button" id="runAiScanBtn" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold transition">Quét nhận diện món ăn từ ảnh (AI)</button>
+            <div id="aiScanResultBox" class="hidden space-y-2 bg-slate-50 border border-slate-200 rounded-xl p-3"></div>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h3 class="text-xs font-semibold text-slate-900">Chọn nhanh món từ ảnh (không cần API)</h3>
+              <button type="button" id="addPickedFoodsBtn" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition">+ Thêm món đã chọn</button>
+            </div>
+            <p class="text-[11px] text-slate-500 mb-2">Tick chọn các món bạn thấy trong ảnh và chỉnh số gram ngay bên cạnh:</p>
+            <div id="manualPickList" class="space-y-1.5 max-h-80 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: EXCEL-LIKE FOOD DATABASE -->
+    <section id="tab-foods" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Bảng dinh dưỡng thực phẩm (chỉnh trực tiếp như Excel)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Bấm vào bất kỳ ô nào để sửa tên hoặc chỉ số trên 100g. Nếu đã kết nối Google Sheets, bấm "Đẩy bảng lên Sheets" để đồng bộ.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="foodSearch" type="text" placeholder="Lọc món..." class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="button" id="addBlankRowBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">+ Thêm dòng</button>
+            <button type="button" id="syncFoodsBtn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition">Đẩy bảng lên Sheets</button>
+            <button type="button" id="exportFoodsCsvBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition">Xuất CSV</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-sm text-left excel-grid">
+            <thead class="bg-slate-100 text-[11px] font-semibold text-slate-600 uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-2 py-2 w-8 text-center">#</th>
+                <th class="px-2 py-2 min-w-[190px]">Tên thực phẩm</th>
+                <th class="px-2 py-2 w-24 text-right">Calo/100g</th>
+                <th class="px-2 py-2 w-24 text-right">Protein (g)</th>
+                <th class="px-2 py-2 w-20 text-right">Carb (g)</th>
+                <th class="px-2 py-2 w-20 text-right">Fat (g)</th>
+                <th class="px-2 py-2 w-16 text-center">Xoá</th>
+              </tr>
+            </thead>
+            <tbody id="foodTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+
+        <details class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <summary class="text-xs font-semibold text-slate-700 cursor-pointer select-none">Dán hàng loạt từ Excel / Google Sheets (Copy &amp; Paste)</summary>
+          <div class="mt-2.5 space-y-2">
+            <p class="text-[11px] text-slate-500">Copy các dòng theo thứ tự cột: <strong>Tên món | Calo | Protein | Carb | Fat</strong> (ngăn cách bằng Tab hoặc dấu phẩy):</p>
+            <textarea id="bulkPasteInput" rows="4" placeholder="Sữa đạm cao TH&#9;68&#9;8&#9;4.5&#9;1.5&#10;Whey Protein Gold Standard&#9;387&#9;77.4&#9;9.7&#9;3.2" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" id="importBulkBtn" class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Nhập vào bảng</button>
+              <button type="button" id="resetDefaultFoodsBtn" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 text-xs font-medium transition">Khôi phục 15 món mặc định</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- TAB 4: TRENDS -->
+    <section id="tab-trends" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <h2 class="text-sm font-semibold text-slate-900 mb-3">Biểu đồ Calo 7 ngày gần nhất</h2>
+        <div class="relative h-64">
+          <canvas id="calorieChart"></canvas>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <h2 class="text-sm font-semibold text-slate-900 mb-3">Biểu đồ Macro 7 ngày (Protein / Carb / Fat)</h2>
+        <div class="relative h-64">
+          <canvas id="macroChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: GOALS & GOOGLE SHEETS SYNC -->
+    <section id="tab-goals" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <h2 class="text-sm font-semibold text-slate-900 mb-1">Mục tiêu hằng ngày</h2>
+        <p class="text-xs text-slate-500 mb-4">Điều chỉnh theo giáo án hoặc mức tiêu hao hiện tại của bạn.</p>
+        <form id="goalsForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Mục tiêu Calo (kcal/ngày)</label>
+            <input id="goalCalInput" type="number" min="500" step="10" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Protein (g)</label>
+              <input id="goalProInput" type="number" min="0" step="1" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Carb (g)</label>
+              <input id="goalCarbInput" type="number" min="0" step="1" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Fat (g)</label>
+              <input id="goalFatInput" type="number" min="0" step="1" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+          <div class="pt-2 flex items-center gap-2">
+            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Lưu mục tiêu</button>
+            <span id="goalMacroCheck" class="text-xs text-slate-500"></span>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900">Đồng bộ Google Sheets (GitHub Pages)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Dán link Web App sau khi triển khai file <code>Code.gs</code> trong Google Sheets để tự động lưu &amp; tải dữ liệu giữa các thiết bị.</p>
+        </div>
+        <div class="space-y-2.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Google Apps Script Web App URL</label>
+            <input id="sheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Mã PIN / Token (khớp SECRET_TOKEN trong Code.gs)</label>
+            <input id="sheetTokenInput" type="password" placeholder="Ví dụ: 123456" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" id="saveAndPullSheetBtn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">Lưu &amp; Tải dữ liệu từ Sheets</button>
+            <button type="button" id="disconnectSheetBtn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium transition">Ngắt kết nối</button>
+          </div>
+          <div id="sheetSyncStatus" class="text-xs text-slate-500 pt-1">Chưa kết nối Google Sheets (đang lưu cục bộ trên trình duyệt).</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Inline confirm modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-5 max-w-sm w-full shadow-xl">
+      <h3 class="text-sm font-semibold text-slate-900 mb-1">Xoá toàn bộ món trong ngày?</h3>
+      <p class="text-xs text-slate-500 mb-4">Thao tác này xoá nhật ký cục bộ của ngày <span id="confirmDateText" class="font-medium text-slate-700"></span>.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelClearBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700">Huỷ</button>
+        <button id="confirmClearBtn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-semibold text-white">Xoá</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'gym_calo_tracker_v1';
+    const API_KEY_STORAGE = 'gym_calo_gemini_key_v1';
+    const SHEET_CFG_STORAGE = 'gym_calo_sheet_cfg_v1';
+
+    const DEFAULT_FOODS = [
+      { id: 'chicken_breast_cooked', name: 'Ức gà chín (bỏ da)', cal: 165, pro: 31, carb: 0, fat: 3.6, builtIn: true },
+      { id: 'chicken_breast_raw', name: 'Ức gà sống (bỏ da)', cal: 120, pro: 23, carb: 0, fat: 2.6, builtIn: true },
+      { id: 'chicken_thigh_cooked', name: 'Đùi gà chín (bỏ da)', cal: 179, pro: 24.8, carb: 0, fat: 8.2, builtIn: true },
+      { id: 'pork_lean_cooked', name: 'Thịt lợn nạc chín', cal: 201, pro: 28, carb: 0, fat: 9.2, builtIn: true },
+      { id: 'salmon_cooked', name: 'Cá hồi chín', cal: 206, pro: 22.1, carb: 0, fat: 12.4, builtIn: true },
+      { id: 'egg_whole', name: 'Trứng gà nguyên quả (luộc/chín)', cal: 155, pro: 13, carb: 1.1, fat: 11, builtIn: true },
+      { id: 'egg_white', name: 'Lòng trắng trứng chín', cal: 49, pro: 12, carb: 0.4, fat: 0, builtIn: true },
+      { id: 'white_rice_cooked', name: 'Cơm trắng chín', cal: 130, pro: 2.7, carb: 28.2, fat: 0.3, builtIn: true },
+      { id: 'brown_rice_cooked', name: 'Cơm gạo lứt chín', cal: 112, pro: 2.6, carb: 23, fat: 0.9, builtIn: true },
+      { id: 'sweet_potato_baked', name: 'Khoai lang nướng', cal: 90, pro: 2, carb: 20.7, fat: 0.2, builtIn: true },
+      { id: 'potato_baked', name: 'Khoai tây nướng', cal: 93, pro: 2.5, carb: 21, fat: 0.1, builtIn: true },
+      { id: 'rolled_oats', name: 'Yến mạch cán dẹt (khô)', cal: 379, pro: 13, carb: 68, fat: 7, builtIn: true },
+      { id: 'whole_wheat_bread', name: 'Bánh mì nguyên cám', cal: 252, pro: 12, carb: 43, fat: 3.5, builtIn: true },
+      { id: 'chickpeas_cooked', name: 'Đậu gà chín', cal: 164, pro: 8.9, carb: 27, fat: 2.6, builtIn: true },
+      { id: 'lentils_cooked', name: 'Đậu lăng chín', cal: 116, pro: 9, carb: 20, fat: 0.4, builtIn: true }
+    ];
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function shiftDateStr(dateStr, deltaDays) {
+      const parts = dateStr.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      d.setDate(d.getDate() + deltaDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            foods: Array.isArray(parsed.foods) && parsed.foods.length ? parsed.foods : DEFAULT_FOODS.map(f => ({ ...f })),
+            logs: parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {},
+            goals: parsed.goals && typeof parsed.goals === 'object' ? parsed.goals : { cal: 2200, pro: 160, carb: 220, fat: 70 }
+          };
+        }
+      } catch (e) {}
+      return {
+        foods: DEFAULT_FOODS.map(f => ({ ...f })),
+        logs: {},
+        goals: { cal: 2200, pro: 160, carb: 220, fat: 70 }
+      };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function getSheetCfg() {
+      try {
+        const raw = localStorage.getItem(SHEET_CFG_STORAGE);
+        return raw ? JSON.parse(raw) : { url: '', token: '' };
+      } catch (e) { return { url: '', token: '' }; }
+    }
+
+    function saveSheetCfg(cfg) {
+      try { localStorage.setItem(SHEET_CFG_STORAGE, JSON.stringify(cfg)); } catch (e) {}
+    }
+
+    function getSavedApiKey() {
+      try { return localStorage.getItem(API_KEY_STORAGE) || ''; } catch (e) { return ''; }
+    }
+
+    function saveApiKey(key) {
+      try {
+        if (key) localStorage.setItem(API_KEY_STORAGE, key);
+        else localStorage.removeItem(API_KEY_STORAGE);
+      } catch (e) {}
+    }
+
+    let state = loadState();
+    let sheetCfg = getSheetCfg();
+    let currentDate = getTodayStr();
+    let calChartInstance = null;
+    let macroChartInstance = null;
+    let activeStream = null;
+    let currentScanBase64 = '';
+    let currentScanMime = 'image/jpeg';
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function round1(num) {
+      return Math.round((Number(num) || 0) * 10) / 10;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // GOOGLE SHEETS SYNC HELPERS
+    function updateSyncBadge(text, connected) {
+      const badge = document.getElementById('syncBadgeBtn');
+      badge.textContent = text;
+      badge.className = connected
+        ? 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition'
+        : 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 hover:bg-slate-300 transition';
+    }
+
+    async function pullFromSheet(showFeedback = true) {
+      if (!sheetCfg.url) return false;
+      const status = document.getElementById('sheetSyncStatus');
+      try {
+        updateSyncBadge('Đang tải...', true);
+        const sep = sheetCfg.url.includes('?') ? '&' : '?';
+        const res = await fetch(`${sheetCfg.url}${sep}token=${encodeURIComponent(sheetCfg.token || '')}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Lỗi không xác định');
+        if (Array.isArray(data.foods) && data.foods.length > 0) state.foods = data.foods;
+        if (data.logs && typeof data.logs === 'object') state.logs = data.logs;
+        if (data.goals && typeof data.goals === 'object') state.goals = data.goals;
+        saveState();
+        renderFoodSelect();
+        renderSummary();
+        renderEntries();
+        renderManualPickList();
+        renderFoodTable();
+        updateGoalsForm();
+        updateSyncBadge('Đã kết nối Sheets', true);
+        if (status) status.textContent = 'Đồng bộ thành công lúc ' + new Date().toLocaleTimeString('vi-VN');
+        if (showFeedback) showToast('Đã tải dữ liệu mới nhất từ Google Sheets');
+        return true;
+      } catch (err) {
+        updateSyncBadge('Lỗi đồng bộ', false);
+        if (status) status.textContent = 'Lỗi tải dữ liệu: ' + (err.message || 'Kiểm tra lại URL/PIN');
+        if (showFeedback) showToast('Không tải được từ Sheets: ' + (err.message || 'Lỗi mạng'));
+        return false;
+      }
+    }
+
+    async function postToSheet(bodyObj) {
+      if (!sheetCfg.url) return false;
+      try {
+        const res = await fetch(sheetCfg.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ ...bodyObj, token: sheetCfg.token || '' })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Sheets trả về lỗi');
+        updateSyncBadge('Đã kết nối Sheets', true);
+        return true;
+      } catch (err) {
+        updateSyncBadge('Lỗi đồng bộ', false);
+        showToast('Đã lưu trên máy (chưa đồng bộ Sheets được)');
+        return false;
+      }
+    }
+
+    function getDayEntries(dateStr) {
+      return Array.isArray(state.logs[dateStr]) ? state.logs[dateStr] : [];
+    }
+
+    function getDayTotals(dateStr) {
+      return getDayEntries(dateStr).reduce((acc, item) => {
+        acc.cal += Number(item.cal) || 0;
+        acc.pro += Number(item.pro) || 0;
+        acc.carb += Number(item.carb) || 0;
+        acc.fat += Number(item.fat) || 0;
+        return acc;
+      }, { cal: 0, pro: 0, carb: 0, fat: 0 });
+    }
+
+    function createLogItem(meal, food, grams) {
+      const g = Math.max(1, Number(grams) || 100);
+      const factor = g / 100;
+      const entry = {
+        uid: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        date: currentDate,
+        meal,
+        foodId: food.id,
+        name: food.name,
+        grams: g,
+        cal: round1(food.cal * factor),
+        pro: round1(food.pro * factor),
+        carb: round1(food.carb * factor),
+        fat: round1(food.fat * factor)
+      };
+      if (!Array.isArray(state.logs[currentDate])) state.logs[currentDate] = [];
+      state.logs[currentDate].push(entry);
+      return entry;
+    }
+
+    function renderFoodSelect() {
+      const select = document.getElementById('foodSelect');
+      const prev = select.value;
+      select.innerHTML = state.foods
+        .map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)} (${f.cal} kcal / 100g)</option>`)
+        .join('');
+      if (state.foods.some(f => f.id === prev)) select.value = prev;
+      updatePreviewBadge();
+    }
+
+    function updatePreviewBadge() {
+      const foodId = document.getElementById('foodSelect').value;
+      const grams = Math.max(0, Number(document.getElementById('gramInput').value) || 0);
+      const food = state.foods.find(f => f.id === foodId);
+      const badge = document.getElementById('previewBadge');
+      if (!food) {
+        badge.textContent = '0 kcal · 0g P';
+        return;
+      }
+      const factor = grams / 100;
+      badge.textContent = `${Math.round(food.cal * factor)} kcal · ${round1(food.pro * factor)}g P`;
+    }
+
+    function renderSummary() {
+      const totals = getDayTotals(currentDate);
+      const g = state.goals;
+      const setBar = (val, goal, totalId, goalId, pctId, barId, remainId, unit) => {
+        document.getElementById(totalId).textContent = unit === 'kcal' ? Math.round(val) : round1(val);
+        document.getElementById(goalId).textContent = goal;
+        const pct = goal > 0 ? Math.round((val / goal) * 100) : 0;
+        document.getElementById(pctId).textContent = `${pct}%`;
+        document.getElementById(barId).style.width = `${Math.min(100, Math.max(0, pct))}%`;
+        const rem = unit === 'kcal' ? Math.round(goal - val) : round1(goal - val);
+        document.getElementById(remainId).textContent = rem >= 0 ? `Còn lại: ${rem} ${unit}` : `Vượt: ${Math.abs(rem)} ${unit}`;
+      };
+      setBar(totals.cal, g.cal, 'calTotal', 'calGoalLbl', 'calPct', 'calBar', 'calRemain', 'kcal');
+      setBar(totals.pro, g.pro, 'proTotal', 'proGoalLbl', 'proPct', 'proBar', 'proRemain', 'g');
+      setBar(totals.carb, g.carb, 'carbTotal', 'carbGoalLbl', 'carbPct', 'carbBar', 'carbRemain', 'g');
+      setBar(totals.fat, g.fat, 'fatTotal', 'fatGoalLbl', 'fatPct', 'fatBar', 'fatRemain', 'g');
+    }
+
+    function renderEntries() {
+      const container = document.getElementById('entriesContainer');
+      const entries = getDayEntries(currentDate);
+      document.getElementById('entryCount').textContent = `(${entries.length} món)`;
+      if (entries.length === 0) {
+        container.innerHTML = `<div class="px-4 py-10 text-center text-sm text-slate-400">Chưa có món nào trong ngày ${escapeHtml(currentDate)}. Chọn món ở trên hoặc bấm <strong>Quét camera</strong>.</div>`;
+        return;
+      }
+      container.innerHTML = entries.map(e => `
+        <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(e.meal)}</span>
+              <span class="text-sm font-medium text-slate-900 truncate">${escapeHtml(e.name)}</span>
+              <span class="text-xs text-slate-400">${e.grams}g</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-1">
+              <strong class="text-slate-700">${Math.round(e.cal)} kcal</strong> · P: ${round1(e.pro)}g · C: ${round1(e.carb)}g · F: ${round1(e.fat)}g
+            </div>
+          </div>
+          <button data-del-entry="${escapeHtml(e.uid)}" class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition">Xoá</button>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('[data-del-entry]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const uid = btn.getAttribute('data-del-entry');
+          const target = getDayEntries(currentDate).find(item => item.uid === uid);
+          state.logs[currentDate] = getDayEntries(currentDate).filter(item => item.uid !== uid);
+          saveState();
+          renderSummary();
+          renderEntries();
+          if (target && sheetCfg.url) {
+            postToSheet({ action: 'deleteLog', date: currentDate, meal: target.meal, name: target.name, grams: target.grams });
+          }
+          showToast('Đã xoá món khỏi nhật ký');
+        });
+      });
+    }
+
+    function renderFoodTable() {
+      const q = document.getElementById('foodSearch').value.trim().toLowerCase();
+      const tbody = document.getElementById('foodTableBody');
+      const filtered = state.foods
+        .map((f, idx) => ({ f, idx }))
+        .filter(({ f }) => f.name.toLowerCase().includes(q));
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-xs text-slate-400">Không tìm thấy thực phẩm. Bấm "+ Thêm dòng" để nhập món mới.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(({ f, idx }) => `
+        <tr class="hover:bg-slate-50/70">
+          <td class="px-2 py-1 text-center text-xs text-slate-400 bg-slate-50/60 tabular-nums">${idx + 1}</td>
+          <td class="px-1 py-1"><input type="text" class="excel-cell font-medium text-slate-800" data-food-id="${escapeHtml(f.id)}" data-field="name" value="${escapeHtml(f.name)}" /></td>
+          <td class="px-1 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums" data-food-id="${escapeHtml(f.id)}" data-field="cal" value="${f.cal}" /></td>
+          <td class="px-1 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-blue-700 font-medium" data-food-id="${escapeHtml(f.id)}" data-field="pro" value="${f.pro}" /></td>
+          <td class="px-1 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums" data-food-id="${escapeHtml(f.id)}" data-field="carb" value="${f.carb}" /></td>
+          <td class="px-1 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums" data-food-id="${escapeHtml(f.id)}" data-field="fat" value="${f.fat}" /></td>
+          <td class="px-1 py-1 text-center">
+            <button type="button" data-del-food="${escapeHtml(f.id)}" class="px-2 py-1 rounded text-xs text-rose-600 hover:bg-rose-50 transition">Xoá</button>
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.querySelectorAll('.excel-cell').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const id = inp.getAttribute('data-food-id');
+          const field = inp.getAttribute('data-field');
+          const item = state.foods.find(x => x.id === id);
+          if (!item) return;
+          if (field === 'name') item.name = inp.value.trim() || item.name;
+          else item[field] = Math.max(0, round1(inp.value));
+          saveState();
+          renderFoodSelect();
+          renderManualPickList();
+          showToast('Đã lưu thay đổi vào bảng');
+        });
+      });
+
+      tbody.querySelectorAll('[data-del-food]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-del-food');
+          if (state.foods.length <= 1) {
+            showToast('Cần giữ lại ít nhất 1 món trong bảng');
+            return;
+          }
+          state.foods = state.foods.filter(f => f.id !== id);
+          saveState();
+          renderFoodSelect();
+          renderFoodTable();
+          renderManualPickList();
+          showToast('Đã xoá dòng khỏi bảng thực phẩm');
+        });
+      });
+    }
+
+    function renderManualPickList() {
+      const box = document.getElementById('manualPickList');
+      box.innerHTML = state.foods.map(f => `
+        <div class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl px-2.5 py-2">
+          <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+            <input type="checkbox" class="manual-pick-chk accent-emerald-600 w-4 h-4 shrink-0" data-food-id="${escapeHtml(f.id)}" />
+            <span class="text-xs font-medium text-slate-800 truncate">${escapeHtml(f.name)}</span>
+          </label>
+          <div class="flex items-center gap-1 shrink-0">
+            <input type="number" min="1" step="10" value="150" class="manual-pick-gram w-16 px-2 py-1 rounded-lg border border-slate-200 text-xs text-right tabular-nums" data-food-id="${escapeHtml(f.id)}" />
+            <span class="text-[11px] text-slate-400">g</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // CAMERA
+    function showCameraMsg(msg, isError = false) {
+      const el = document.getElementById('cameraStatusMsg');
+      el.textContent = msg;
+      el.className = isError
+        ? 'text-xs px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200'
+        : 'text-xs px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200';
+      el.classList.remove('hidden');
+    }
+
+    function hideCameraMsg() {
+      document.getElementById('cameraStatusMsg').classList.add('hidden');
+    }
+
+    function stopCameraStream() {
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+      }
+      document.getElementById('cameraVideo').srcObject = null;
+      document.getElementById('cameraBox').classList.add('hidden');
+      document.getElementById('stopCameraBtn').classList.add('hidden');
+    }
+
+    async function startCamera() {
+      hideCameraMsg();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showCameraMsg('Trình duyệt không hỗ trợ mở camera trực tiếp. Hãy bấm "Chụp / Chọn ảnh từ máy".', true);
+        return;
+      }
+      try {
+        stopCameraStream();
+        activeStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        document.getElementById('cameraVideo').srcObject = activeStream;
+        document.getElementById('cameraBox').classList.remove('hidden');
+        document.getElementById('stopCameraBtn').classList.remove('hidden');
+      } catch (err) {
+        showCameraMsg('Không thể mở camera trực tiếp. Hãy bấm "Chụp / Chọn ảnh từ máy".', true);
+      }
+    }
+
+    function setScanImageFromDataUrl(dataUrl) {
+      const img = document.getElementById('scanPreviewImg');
+      img.src = dataUrl;
+      img.classList.remove('hidden');
+      document.getElementById('scanPlaceholder').classList.add('hidden');
+      const parts = dataUrl.split(',');
+      const mimeMatch = parts[0].match(/data:([^;]+);/);
+      currentScanMime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+      currentScanBase64 = parts[1] || '';
+      document.getElementById('aiScanResultBox').classList.add('hidden');
+      document.getElementById('aiScanResultBox').innerHTML = '';
+    }
+
+    function resizeAndLoadImageFile(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const tempImg = new Image();
+        tempImg.onload = () => {
+          const maxSide = 1024;
+          let w = tempImg.width, h = tempImg.height;
+          if (w > maxSide || h > maxSide) {
+            const scale = maxSide / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          const c = document.getElementById('captureCanvas');
+          c.width = w;
+          c.height = h;
+          c.getContext('2d').drawImage(tempImg, 0, 0, w, h);
+          setScanImageFromDataUrl(c.toDataURL('image/jpeg', 0.85));
+          showToast('Đã tải ảnh bữa ăn');
+        };
+        tempImg.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateApiKeyStatus() {
+      const k = getSavedApiKey();
+      document.getElementById('apiKeyStatus').textContent = k ? 'Đã lưu API Key trên trình duyệt.' : 'Chưa lưu API Key (bạn vẫn có thể chọn món thủ công bên phải).';
+    }
+
+    async function runAiScan() {
+      const box = document.getElementById('aiScanResultBox');
+      if (!currentScanBase64) { showToast('Hãy chụp hoặc chọn ảnh bữa ăn trước'); return; }
+      const apiKey = getSavedApiKey();
+      if (!apiKey) {
+        box.classList.remove('hidden');
+        box.innerHTML = `<p class="text-xs text-amber-800">Chưa có Gemini API Key. Mở mục <strong>"Tự động nhận diện bằng AI"</strong> phía trên để dán key, hoặc tick chọn món thủ công bên phải.</p>`;
+        return;
+      }
+      const btn = document.getElementById('runAiScanBtn');
+      btn.disabled = true;
+      btn.textContent = 'Đang nhận diện món ăn...';
+      box.classList.remove('hidden');
+      box.innerHTML = `<p class="text-xs text-slate-500">Đang phân tích ảnh...</p>`;
+
+      const foodListText = state.foods.map(f => `- ${f.id}: ${f.name} (${f.cal} kcal, ${f.pro}g P, ${f.carb}g C, ${f.fat}g F / 100g)`).join('\n');
+      const prompt = `Nhìn ảnh bữa ăn này và liệt kê các món ăn chính có trong ảnh cùng khối lượng ước lượng (gram). Ưu tiên ghép với danh sách sau nếu khớp:\n${foodListText}\n\nChỉ trả về JSON hợp lệ dạng mảng: [{"foodId":"id trong danh sách hoặc chuỗi rỗng","detectedName":"tên tiếng Việt","grams":150}].`;
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: currentScanMime, data: currentScanBase64 } }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]');
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          box.innerHTML = `<p class="text-xs text-slate-600">Không nhận diện được rõ món ăn. Hãy chọn thủ công ở khung bên phải.</p>`;
+          return;
+        }
+        renderAiMatches(parsed);
+      } catch (err) {
+        box.innerHTML = `<p class="text-xs text-rose-700">Lỗi gọi Gemini API (${escapeHtml(err.message || 'Lỗi mạng')}). Kiểm tra lại API Key hoặc chọn món thủ công.</p>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Quét nhận diện món ăn từ ảnh (AI)';
+      }
+    }
+
+    function renderAiMatches(items) {
+      const box = document.getElementById('aiScanResultBox');
+      const foodOptionsHtml = (selectedId) => state.foods.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === selectedId ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('');
+      box.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-emerald-700">AI nhận diện ${items.length} món:</span>
+          <button type="button" id="addAiItemsBtn" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Thêm vào bữa</button>
+        </div>
+        <div class="space-y-2 mt-2">
+          ${items.map((it, idx) => `
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white p-2 rounded-lg border border-slate-200">
+              <input type="checkbox" class="ai-row-chk accent-emerald-600 w-4 h-4" checked data-idx="${idx}" />
+              <div class="min-w-0 flex-1">
+                <div class="text-[11px] text-slate-400 truncate">Nhận diện: ${escapeHtml(it.detectedName || 'Món ăn')}</div>
+                <select class="ai-row-food w-full mt-0.5 text-xs border border-slate-200 rounded px-1.5 py-1" data-idx="${idx}">${foodOptionsHtml(it.foodId)}</select>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <input type="number" min="1" step="5" value="${Math.max(10, Math.round(Number(it.grams) || 150))}" class="ai-row-gram w-16 text-xs border border-slate-200 rounded px-1.5 py-1 text-right" data-idx="${idx}" />
+                <span class="text-[11px] text-slate-400">g</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      document.getElementById('addAiItemsBtn').addEventListener('click', () => {
+        const meal = document.getElementById('scanMealSelect').value;
+        const addedItems = [];
+        box.querySelectorAll('.ai-row-chk:checked').forEach(chk => {
+          const idx = chk.getAttribute('data-idx');
+          const foodId = box.querySelector(`.ai-row-food[data-idx="${idx}"]`).value;
+          const grams = Number(box.querySelector(`.ai-row-gram[data-idx="${idx}"]`).value) || 100;
+          const food = state.foods.find(f => f.id === foodId);
+          if (food) addedItems.push(createLogItem(meal, food, grams));
+        });
+        if (addedItems.length > 0) {
+          saveState();
+          renderSummary();
+          renderEntries();
+          if (sheetCfg.url) postToSheet({ action: 'addLog', items: addedItems });
+          switchTab('log');
+          showToast(`Đã thêm ${addedItems.length} món vào bữa ${meal}`);
+        }
+      });
+    }
+
+    // CHARTS
+    function renderCharts() {
+      const labels = [], calData = [], goalLine = [], proData = [], carbData = [], fatData = [];
+      for (let i = -6; i <= 0; i++) {
+        const dStr = shiftDateStr(currentDate, i);
+        const totals = getDayTotals(dStr);
+        labels.push(dStr.slice(5));
+        calData.push(Math.round(totals.cal));
+        goalLine.push(state.goals.cal);
+        proData.push(round1(totals.pro));
+        carbData.push(round1(totals.carb));
+        fatData.push(round1(totals.fat));
+      }
+      if (calChartInstance) calChartInstance.destroy();
+      if (macroChartInstance) macroChartInstance.destroy();
+
+      calChartInstance = new Chart(document.getElementById('calorieChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Calo đã ăn', data: calData, backgroundColor: '#10b981', borderRadius: 6 },
+            { label: 'Mục tiêu', data: goalLine, type: 'line', borderColor: '#0f172a', borderDash: [5, 5], pointRadius: 0, fill: false }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+
+      macroChartInstance = new Chart(document.getElementById('macroChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Protein (g)', data: proData, backgroundColor: '#3b82f6', borderRadius: 4 },
+            { label: 'Carb (g)', data: carbData, backgroundColor: '#f59e0b', borderRadius: 4 },
+            { label: 'Fat (g)', data: fatData, backgroundColor: '#f43f5e', borderRadius: 4 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    function updateGoalsForm() {
+      document.getElementById('goalCalInput').value = state.goals.cal;
+      document.getElementById('goalProInput').value = state.goals.pro;
+      document.getElementById('goalCarbInput').value = state.goals.carb;
+      document.getElementById('goalFatInput').value = state.goals.fat;
+      document.getElementById('sheetUrlInput').value = sheetCfg.url || '';
+      document.getElementById('sheetTokenInput').value = sheetCfg.token || '';
+      updateMacroCalCheck();
+    }
+
+    function updateMacroCalCheck() {
+      const p = Number(document.getElementById('goalProInput').value) || 0;
+      const c = Number(document.getElementById('goalCarbInput').value) || 0;
+      const f = Number(document.getElementById('goalFatInput').value) || 0;
+      document.getElementById('goalMacroCheck').textContent = `Tổng từ macro: ~${Math.round(p * 4 + c * 4 + f * 9)} kcal`;
+    }
+
+    function switchTab(tabName) {
+      if (tabName !== 'scan') stopCameraStream();
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tabName;
+        btn.classList.toggle('tab-active', active);
+        btn.classList.toggle('tab-inactive', !active);
+      });
+      ['log', 'scan', 'foods', 'trends', 'goals'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+      if (tabName === 'trends') renderCharts();
+      if (tabName === 'foods') renderFoodTable();
+      if (tabName === 'goals') updateGoalsForm();
+      if (tabName === 'scan') {
+        renderManualPickList();
+        updateApiKeyStatus();
+      }
+    }
+
+    function downloadCsv(rows, filename) {
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // EVENT BINDINGS
+    document.getElementById('datePicker').value = currentDate;
+    document.getElementById('datePicker').addEventListener('change', (e) => {
+      if (e.target.value) { currentDate = e.target.value; renderSummary(); renderEntries(); }
+    });
+    document.getElementById('prevDayBtn').addEventListener('click', () => {
+      currentDate = shiftDateStr(currentDate, -1);
+      document.getElementById('datePicker').value = currentDate;
+      renderSummary(); renderEntries();
+    });
+    document.getElementById('nextDayBtn').addEventListener('click', () => {
+      currentDate = shiftDateStr(currentDate, 1);
+      document.getElementById('datePicker').value = currentDate;
+      renderSummary(); renderEntries();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
+    document.getElementById('quickScanJumpBtn').addEventListener('click', () => switchTab('scan'));
+    document.getElementById('syncBadgeBtn').addEventListener('click', () => {
+      if (sheetCfg.url) pullFromSheet(true);
+      else switchTab('goals');
+    });
+
+    document.getElementById('foodSelect').addEventListener('change', updatePreviewBadge);
+    document.getElementById('gramInput').addEventListener('input', updatePreviewBadge);
+    document.querySelectorAll('.gram-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.getElementById('gramInput').value = chip.getAttribute('data-gram');
+        updatePreviewBadge();
+      });
+    });
+
+    document.getElementById('addEntryForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const meal = document.getElementById('mealSelect').value;
+      const foodId = document.getElementById('foodSelect').value;
+      const grams = Number(document.getElementById('gramInput').value);
+      const food = state.foods.find(f => f.id === foodId);
+      if (!food || !(grams > 0)) return;
+      const item = createLogItem(meal, food, grams);
+      saveState();
+      renderSummary();
+      renderEntries();
+      if (sheetCfg.url) postToSheet({ action: 'addLog', item });
+      showToast(`Đã thêm ${food.name} (${grams}g)`);
+    });
+
+    // Camera bindings
+    document.getElementById('openCameraBtn').addEventListener('click', startCamera);
+    document.getElementById('stopCameraBtn').addEventListener('click', stopCameraStream);
+    document.getElementById('captureFrameBtn').addEventListener('click', () => {
+      const video = document.getElementById('cameraVideo');
+      if (!video.videoWidth) return;
+      const c = document.getElementById('captureCanvas');
+      c.width = video.videoWidth;
+      c.height = video.videoHeight;
+      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+      setScanImageFromDataUrl(c.toDataURL('image/jpeg', 0.85));
+      stopCameraStream();
+      showToast('Đã chụp ảnh bữa ăn');
+    });
+    document.getElementById('photoFileInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) resizeAndLoadImageFile(file);
+    });
+    document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      saveApiKey(key);
+      updateApiKeyStatus();
+      showToast(key ? 'Đã lưu Gemini API Key' : 'Đã xoá API Key');
+    });
+    document.getElementById('clearApiKeyBtn').addEventListener('click', () => {
+      document.getElementById('apiKeyInput').value = '';
+      saveApiKey('');
+      updateApiKeyStatus();
+      showToast('Đã xoá API Key');
+    });
+    document.getElementById('runAiScanBtn').addEventListener('click', runAiScan);
+
+    document.getElementById('addPickedFoodsBtn').addEventListener('click', () => {
+      const meal = document.getElementById('scanMealSelect').value;
+      const checked = document.querySelectorAll('.manual-pick-chk:checked');
+      if (checked.length === 0) { showToast('Hãy tick ít nhất 1 món trong danh sách'); return; }
+      const addedItems = [];
+      checked.forEach(chk => {
+        const foodId = chk.getAttribute('data-food-id');
+        const gramEl = document.querySelector(`.manual-pick-gram[data-food-id="${foodId}"]`);
+        const grams = Number(gramEl?.value) || 100;
+        const food = state.foods.find(f => f.id === foodId);
+        if (food) {
+          addedItems.push(createLogItem(meal, food, grams));
+          chk.checked = false;
+        }
+      });
+      saveState();
+      renderSummary();
+      renderEntries();
+      if (sheetCfg.url && addedItems.length > 0) postToSheet({ action: 'addLog', items: addedItems });
+      switchTab('log');
+      showToast(`Đã thêm ${addedItems.length} món vào bữa ${meal}`);
+    });
+
+    // Food table bindings
+    document.getElementById('foodSearch').addEventListener('input', renderFoodTable);
+    document.getElementById('addBlankRowBtn').addEventListener('click', () => {
+      state.foods.push({ id: `custom_${Date.now()}`, name: 'Món mới (bấm để sửa tên)', cal: 100, pro: 10, carb: 0, fat: 0, builtIn: false });
+      saveState(); renderFoodSelect(); renderFoodTable(); renderManualPickList();
+      showToast('Đã thêm dòng mới cuối bảng');
+    });
+    document.getElementById('syncFoodsBtn').addEventListener('click', async () => {
+      if (!sheetCfg.url) { switchTab('goals'); showToast('Hãy nhập link Google Apps Script trước'); return; }
+      const ok = await postToSheet({ action: 'syncFoods', foods: state.foods });
+      if (ok) showToast('Đã đẩy bảng thực phẩm lên Google Sheets');
+    });
+    document.getElementById('importBulkBtn').addEventListener('click', () => {
+      const text = document.getElementById('bulkPasteInput').value.trim();
+      if (!text) { showToast('Hãy dán dữ liệu từ Excel hoặc Google Sheets trước'); return; }
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let count = 0;
+      lines.forEach(line => {
+        const cols = line.includes('\t') ? line.split('\t') : line.split(',');
+        if (cols.length >= 2) {
+          const name = cols[0].trim();
+          const cal = Number(String(cols[1]).replace(',', '.')) || 0;
+          const pro = Number(String(cols[2] ?? 0).replace(',', '.')) || 0;
+          const carb = Number(String(cols[3] ?? 0).replace(',', '.')) || 0;
+          const fat = Number(String(cols[4] ?? 0).replace(',', '.')) || 0;
+          if (name) {
+            state.foods.push({ id: `import_${Date.now()}_${count}`, name, cal: round1(cal), pro: round1(pro), carb: round1(carb), fat: round1(fat), builtIn: false });
+            count++;
+          }
+        }
+      });
+      if (count > 0) {
+        saveState();
+        document.getElementById('bulkPasteInput').value = '';
+        renderFoodSelect(); renderFoodTable(); renderManualPickList();
+        showToast(`Đã nhập ${count} món từ Excel/Sheets`);
+      } else {
+        showToast('Không đọc được dòng hợp lệ nào');
+      }
+    });
+    document.getElementById('resetDefaultFoodsBtn').addEventListener('click', () => {
+      state.foods = DEFAULT_FOODS.map(f => ({ ...f }));
+      saveState(); renderFoodSelect(); renderFoodTable(); renderManualPickList();
+      showToast('Đã khôi phục 15 món mặc định');
+    });
+    document.getElementById('exportFoodsCsvBtn').addEventListener('click', () => {
+      const rows = [['Tên thực phẩm', 'Calo/100g', 'Protein (g)', 'Carb (g)', 'Fat (g)']];
+      state.foods.forEach(f => rows.push([f.name, f.cal, f.pro, f.carb, f.fat]));
+      downloadCsv(rows, 'bang_thuc_pham.csv');
+      showToast('Đã xuất bảng thực phẩm ra CSV');
+    });
+
+    // Goals & Sheet Sync bindings
+    ['goalProInput', 'goalCarbInput', 'goalFatInput'].forEach(id => document.getElementById(id).addEventListener('input', updateMacroCalCheck));
+    document.getElementById('goalsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.goals = {
+        cal: Math.max(500, Math.round(Number(document.getElementById('goalCalInput').value) || 2200)),
+        pro: Math.max(0, round1(Number(document.getElementById('goalProInput').value) || 0)),
+        carb: Math.max(0, round1(Number(document.getElementById('goalCarbInput').value) || 0)),
+        fat: Math.max(0, round1(Number(document.getElementById('goalFatInput').value) || 0))
+      };
+      saveState();
+      renderSummary();
+      if (sheetCfg.url) postToSheet({ action: 'updateGoals', goals: state.goals });
+      showToast('Đã lưu mục tiêu hằng ngày');
+    });
+
+    document.getElementById('saveAndPullSheetBtn').addEventListener('click', async () => {
+      const url = document.getElementById('sheetUrlInput').value.trim();
+      const token = document.getElementById('sheetTokenInput').value.trim();
+      if (!url) { showToast('Hãy dán link Web App từ Google Apps Script'); return; }
+      sheetCfg = { url, token };
+      saveSheetCfg(sheetCfg);
+      await pullFromSheet(true);
+    });
+
+    document.getElementById('disconnectSheetBtn').addEventListener('click', () => {
+      sheetCfg = { url: '', token: '' };
+      saveSheetCfg(sheetCfg);
+      document.getElementById('sheetUrlInput').value = '';
+      document.getElementById('sheetTokenInput').value = '';
+      document.getElementById('sheetSyncStatus').textContent = 'Đã ngắt kết nối Google Sheets (đang lưu cục bộ).';
+      updateSyncBadge('Lưu trên máy', false);
+      showToast('Đã ngắt kết nối Google Sheets');
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const rows = [['Ngày', 'Bữa', 'Món ăn', 'Khối lượng (g)', 'Calo', 'Protein (g)', 'Carb (g)', 'Fat (g)']];
+      Object.keys(state.logs).sort().forEach(d => {
+        getDayEntries(d).forEach(e => {
+          rows.push([d, e.meal, e.name, e.grams, Math.round(e.cal), round1(e.pro), round1(e.carb), round1(e.fat)]);
+        });
+      });
+      if (rows.length === 1) { showToast('Chưa có dữ liệu để xuất CSV'); return; }
+      downloadCsv(rows, `nhat_ky_calo_${currentDate}.csv`);
+      showToast('Đã xuất nhật ký CSV');
+    });
+
+    document.getElementById('clearDayBtn').addEventListener('click', () => {
+      if (getDayEntries(currentDate).length === 0) { showToast('Ngày này chưa có món nào để xoá'); return; }
+      document.getElementById('confirmDateText').textContent = currentDate;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    });
+    document.getElementById('cancelClearBtn').addEventListener('click', () => document.getElementById('confirmModal').classList.add('hidden'));
+    document.getElementById('confirmClearBtn').addEventListener('click', () => {
+      state.logs[currentDate] = [];
+      saveState();
+      document.getElementById('confirmModal').classList.add('hidden');
+      renderSummary(); renderEntries();
+      showToast('Đã xoá nhật ký cục bộ ngày ' + currentDate);
+    });
+
+    // Init
+    document.getElementById('apiKeyInput').value = getSavedApiKey();
+    updateApiKeyStatus();
+    renderFoodSelect();
+    renderSummary();
+    renderEntries();
+    renderManualPickList();
+    if (sheetCfg.url) {
+      updateSyncBadge('Đã kết nối Sheets', true);
+      pullFromSheet(false);
+    }
+  </script>
+</body>
+</html>
