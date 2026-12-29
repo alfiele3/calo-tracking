@@ -490,6 +490,75 @@
     </div>
   </div>
 
+  <!-- Edit Log Entry Modal -->
+  <div id="editEntryModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="garmin-card p-4 max-w-sm w-full shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Sửa món trong nhật ký</h3>
+        <button type="button" id="closeEditEntryBtn" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 text-lg leading-none">×</button>
+      </div>
+      <div class="space-y-2.5">
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-1">Bữa</label>
+            <select id="editEntryMeal" class="w-full px-2 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900">
+              <option value="Sáng">Sáng</option>
+              <option value="Trưa">Trưa</option>
+              <option value="Chiều / Trước tập">Chiều</option>
+              <option value="Tối">Tối</option>
+              <option value="Phụ">Phụ</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[10px] font-semibold text-slate-500 mb-1">Tên món</label>
+            <input id="editEntryName" type="text" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-1">Số lượng</label>
+            <input id="editEntryGrams" type="number" min="0.1" step="any" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold text-slate-900 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-1">Đơn vị</label>
+            <select id="editEntryUnit" class="w-full px-2 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-0.5">
+          <div>
+            <label class="block text-[10px] font-semibold text-emerald-700 mb-1">Calo (kcal)</label>
+            <input id="editEntryCal" type="number" min="0" step="1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-blue-600 mb-1">Đạm (g)</label>
+            <input id="editEntryPro" type="number" min="0" step="0.1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-amber-600 mb-1">Carb (g)</label>
+            <input id="editEntryCarb" type="number" min="0" step="0.1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-rose-600 mb-1">Mỡ (g)</label>
+            <input id="editEntryFat" type="number" min="0" step="0.1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-teal-600 mb-1">Chất xơ (g)</label>
+            <input id="editEntryFiber" type="number" min="0" step="0.1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-violet-600 mb-1">Đường (g)</label>
+            <input id="editEntrySugar" type="number" min="0" step="0.1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+        </div>
+        <p class="text-[10px] text-slate-400">Đổi số lượng sẽ tự động tính lại Calo/Macro theo tỷ lệ ban đầu; bạn vẫn có thể chỉnh tay bất kỳ ô nào.</p>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="cancelEditEntryBtn" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-medium text-slate-700">Huỷ</button>
+        <button type="button" id="saveEditEntryBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white">Lưu thay đổi</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'gym_calo_tracker_v2';
     const OLD_STORAGE_KEY = 'gym_calo_tracker_v1';
@@ -1023,24 +1092,86 @@
               <strong class="text-emerald-600">${Math.round(e.cal)} kcal</strong> · P ${round1(e.pro)} · C ${round1(e.carb)} · F ${round1(e.fat)} · Xơ ${round1(e.fiber || 0)} · Đg ${round1(e.sugar || 0)}
             </div>
           </div>
-          <button data-del-entry="${escapeHtml(e.uid)}" title="Xoá món" aria-label="Xoá món" class="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">${TRASH_ICON}</button>
+          <div class="flex items-center gap-0.5 shrink-0">
+            <button data-edit-entry="${escapeHtml(e.uid)}" title="Sửa món" aria-label="Sửa món" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-sky-600 hover:bg-sky-50 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            </button>
+            <button data-del-entry="${escapeHtml(e.uid)}" title="Xoá món" aria-label="Xoá món" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">${TRASH_ICON}</button>
+          </div>
         </div>
       `).join('');
+
+      container.querySelectorAll('[data-edit-entry]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openEditEntryModal(btn.getAttribute('data-edit-entry'));
+        });
+      });
 
       container.querySelectorAll('[data-del-entry]').forEach(btn => {
         btn.addEventListener('click', () => {
           const uid = btn.getAttribute('data-del-entry');
           const target = getDayEntries(currentDate).find(item => item.uid === uid);
           state.logs[currentDate] = getDayEntries(currentDate).filter(item => item.uid !== uid);
+          state.logsDirty = true;
           saveState();
           renderSummary();
           renderEntries();
           if (target && sheetCfg.url) {
-            postToSheet({ action: 'deleteLog', date: currentDate, meal: target.meal, name: target.name, grams: target.grams });
+            postToSheet({ action: 'deleteLog', date: currentDate, meal: target.meal, name: target.name, grams: target.grams }).then(ok => {
+              if (ok) { state.logsDirty = false; saveState(); }
+            });
           }
           showToast('Đã xoá món');
         });
       });
+    }
+
+    let editingEntryUid = null;
+    let editingEntryBase = null;
+
+    function getSuggestedMealByTime() {
+      const h = new Date().getHours() + new Date().getMinutes() / 60;
+      if (h >= 5 && h < 10.5) return 'Sáng';
+      if (h >= 10.5 && h < 14.5) return 'Trưa';
+      if (h >= 14.5 && h < 17.5) return 'Chiều / Trước tập';
+      if (h >= 17.5 && h < 23) return 'Tối';
+      return 'Phụ';
+    }
+
+    function openEditEntryModal(uid) {
+      const entry = getDayEntries(currentDate).find(it => it.uid === uid);
+      if (!entry) return;
+      editingEntryUid = uid;
+      const baseQty = Math.max(0.1, Number(entry.grams) || 1);
+      editingEntryBase = {
+        qty: baseQty,
+        cal: Number(entry.cal) || 0,
+        pro: Number(entry.pro) || 0,
+        carb: Number(entry.carb) || 0,
+        fat: Number(entry.fat) || 0,
+        fiber: Number(entry.fiber) || 0,
+        sugar: Number(entry.sugar) || 0
+      };
+      document.getElementById('editEntryMeal').value = entry.meal || 'Phụ';
+      document.getElementById('editEntryName').value = entry.name || '';
+      document.getElementById('editEntryGrams').value = baseQty;
+      const unitSel = document.getElementById('editEntryUnit');
+      const u = entry.unit || '100g';
+      unitSel.innerHTML = buildUnitOptionsHtml(u, true);
+      unitSel.value = u;
+      document.getElementById('editEntryCal').value = Math.round(editingEntryBase.cal);
+      document.getElementById('editEntryPro').value = round1(editingEntryBase.pro);
+      document.getElementById('editEntryCarb').value = round1(editingEntryBase.carb);
+      document.getElementById('editEntryFat').value = round1(editingEntryBase.fat);
+      document.getElementById('editEntryFiber').value = round1(editingEntryBase.fiber);
+      document.getElementById('editEntrySugar').value = round1(editingEntryBase.sugar);
+      document.getElementById('editEntryModal').classList.remove('hidden');
+    }
+
+    function closeEditEntryModal() {
+      editingEntryUid = null;
+      editingEntryBase = null;
+      document.getElementById('editEntryModal').classList.add('hidden');
     }
 
     async function callAiEstimateFood(foodName, unit) {
@@ -1352,10 +1483,22 @@ Chỉ trả về JSON mảng hợp lệ:
         return aiOpt + state.foods.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === it.foodId ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('');
       };
 
+      const suggestedMeal = document.getElementById('scanMealSelect')?.value || getSuggestedMealByTime();
+      const aiMealOpts = [
+        { val: 'Sáng', label: 'Bữa sáng' },
+        { val: 'Trưa', label: 'Bữa trưa' },
+        { val: 'Chiều / Trước tập', label: 'Chiều' },
+        { val: 'Tối', label: 'Bữa tối' },
+        { val: 'Phụ', label: 'Bữa phụ' }
+      ].map(m => `<option value="${m.val}" ${m.val === suggestedMeal ? 'selected' : ''}>${m.label}</option>`).join('');
+
       box.innerHTML = `
-        <div class="flex items-center justify-between mb-1.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
           <span class="text-xs font-bold text-emerald-700">Kết quả AI (${normalized.length} mục)</span>
-          <button type="button" id="addAiItemsBtn" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">+ Thêm vào bữa</button>
+          <div class="flex items-center gap-1.5">
+            <select id="aiResultMealSelect" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs font-medium text-slate-900">${aiMealOpts}</select>
+            <button type="button" id="addAiItemsBtn" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">+ Thêm</button>
+          </div>
         </div>
         <div class="space-y-2">
           ${normalized.map((it, idx) => {
@@ -1406,8 +1549,16 @@ Chỉ trả về JSON mảng hợp lệ:
         el.addEventListener('change', () => refreshRow(Number(el.getAttribute('data-idx'))));
       });
 
+      const aiMealSel = document.getElementById('aiResultMealSelect');
+      if (aiMealSel) {
+        aiMealSel.addEventListener('change', () => {
+          const topSel = document.getElementById('scanMealSelect');
+          if (topSel) topSel.value = aiMealSel.value;
+        });
+      }
+
       document.getElementById('addAiItemsBtn').addEventListener('click', () => {
-        const meal = document.getElementById('scanMealSelect').value;
+        const meal = document.getElementById('aiResultMealSelect')?.value || document.getElementById('scanMealSelect').value;
         const added = [];
         let savedFoodsCount = 0;
 
@@ -1458,10 +1609,11 @@ Chỉ trả về JSON mảng hợp lệ:
         });
 
         if (added.length > 0) {
+          state.logsDirty = true;
           saveState();
           renderAll();
           if (sheetCfg.url) {
-            postToSheet({ action: 'addLog', items: added });
+            postToSheet({ action: 'addLog', items: added }).then(ok => { if (ok) { state.logsDirty = false; saveState(); } });
             if (savedFoodsCount > 0) postToSheet({ action: 'syncFoods', foods: state.foods });
           }
           switchTab('log');
@@ -1957,7 +2109,64 @@ Chỉ trả về JSON mảng hợp lệ:
       renderSummary(); renderEntries(); showToast('Đã xoá ngày ' + currentDate);
     });
 
+    // Edit Entry Modal events
+    document.getElementById('closeEditEntryBtn').addEventListener('click', closeEditEntryModal);
+    document.getElementById('cancelEditEntryBtn').addEventListener('click', closeEditEntryModal);
+    document.getElementById('editEntryGrams').addEventListener('input', () => {
+      if (!editingEntryBase) return;
+      const newQty = Number(document.getElementById('editEntryGrams').value);
+      if (!(newQty > 0)) return;
+      const k = newQty / editingEntryBase.qty;
+      document.getElementById('editEntryCal').value = Math.round(editingEntryBase.cal * k);
+      document.getElementById('editEntryPro').value = round1(editingEntryBase.pro * k);
+      document.getElementById('editEntryCarb').value = round1(editingEntryBase.carb * k);
+      document.getElementById('editEntryFat').value = round1(editingEntryBase.fat * k);
+      document.getElementById('editEntryFiber').value = round1(editingEntryBase.fiber * k);
+      document.getElementById('editEntrySugar').value = round1(editingEntryBase.sugar * k);
+    });
+    document.getElementById('saveEditEntryBtn').addEventListener('click', () => {
+      if (!editingEntryUid) return;
+      const list = getDayEntries(currentDate);
+      const idx = list.findIndex(it => it.uid === editingEntryUid);
+      if (idx === -1) { closeEditEntryModal(); return; }
+      const name = document.getElementById('editEntryName').value.trim();
+      const grams = Number(document.getElementById('editEntryGrams').value);
+      if (!name || !(grams > 0)) { showToast('Tên món & số lượng không hợp lệ'); return; }
+      list[idx] = {
+        ...list[idx],
+        meal: document.getElementById('editEntryMeal').value,
+        name,
+        grams,
+        unit: document.getElementById('editEntryUnit').value || list[idx].unit || '100g',
+        cal: Math.max(0, Number(document.getElementById('editEntryCal').value) || 0),
+        pro: Math.max(0, Number(document.getElementById('editEntryPro').value) || 0),
+        carb: Math.max(0, Number(document.getElementById('editEntryCarb').value) || 0),
+        fat: Math.max(0, Number(document.getElementById('editEntryFat').value) || 0),
+        fiber: Math.max(0, Number(document.getElementById('editEntryFiber').value) || 0),
+        sugar: Math.max(0, Number(document.getElementById('editEntrySugar').value) || 0)
+      };
+      state.logs[currentDate] = list;
+      state.logsDirty = true;
+      saveState();
+      renderSummary();
+      renderEntries();
+      if (!document.getElementById('tab-trends').classList.contains('hidden')) renderCharts();
+      closeEditEntryModal();
+      showToast('Đã cập nhật món ăn');
+      if (sheetCfg.url) pushAllToSheet(false);
+    });
+
+    // Set default meal by current time whenever taking a new photo
+    document.getElementById('directCameraInput').addEventListener('click', () => {
+      const m = getSuggestedMealByTime();
+      const topSel = document.getElementById('scanMealSelect');
+      if (topSel) topSel.value = m;
+    });
+
     // INIT
+    const _defaultMealNow = getSuggestedMealByTime();
+    if (document.getElementById('mealSelect')) document.getElementById('mealSelect').value = _defaultMealNow;
+    if (document.getElementById('scanMealSelect')) document.getElementById('scanMealSelect').value = _defaultMealNow;
     document.getElementById('apiKeyInput').value = getSavedApiKey();
     updateApiKeyStatus();
     renderAll();
