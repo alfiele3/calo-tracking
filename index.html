@@ -292,9 +292,9 @@
         </table>
       </div>
 
-      <!-- Daily Breakdown List (Phân tích hàng ngày with SVG progress rings) -->
+      <!-- Daily / Monthly Breakdown List -->
       <div id="dailyBreakdownCard" class="space-y-2">
-        <h2 class="text-base font-bold text-slate-900 px-1">Phân tích hàng ngày</h2>
+        <h2 id="dailyBreakdownTitle" class="text-base font-bold text-slate-900 px-1">Phân tích hàng ngày</h2>
         <div id="dailyBreakdownList" class="space-y-2"></div>
       </div>
     </section>
@@ -1875,7 +1875,7 @@ Chỉ trả về JSON mảng hợp lệ:
       document.getElementById('adequacyCard').classList.toggle('hidden', !is1d);
       document.getElementById('dailyNutritionCard').classList.toggle('hidden', is1d);
       document.getElementById('calorieCard').classList.toggle('hidden', is1d);
-      document.getElementById('dailyBreakdownCard').classList.toggle('hidden', is1d || range === '1y');
+      document.getElementById('dailyBreakdownCard').classList.toggle('hidden', is1d);
       document.getElementById('mealBreakdownColLbl').textContent = is1d ? 'Calories' : 'Calo TB / ngày';
 
       if (adequacyChartInst) adequacyChartInst.destroy();
@@ -2064,12 +2064,12 @@ Chỉ trả về JSON mảng hợp lệ:
 
       const sel = window.selectedMacroTrend;
       const macroMeta = {
-        pro: { label: 'Protein', data: proD, color: '#8b5cf6', goal: g.pro, isLimit: false },
-        carb: { label: 'Carb', data: carbD, color: '#06b6d4', goal: g.carb, isLimit: false },
-        fat: { label: 'Fat', data: fatD, color: '#f97316', goal: g.fat, isLimit: false },
-        fiber: { label: 'Fiber', data: fibD, color: '#14b8a6', goal: g.fiber, isLimit: false },
-        addedSugar: { label: 'Added Sugar', data: addSugD, color: '#ec4899', goal: g.addedSugar || 25, isLimit: true },
-        satFat: { label: 'Sat Fat', data: satFatD, color: '#f43f5e', goal: g.satFat || 20, isLimit: true }
+        pro: { label: 'Protein', rawG: proD, data: proD.map(v => Math.round(v * 4)), color: '#8b5cf6', goal: Math.round(g.pro * 4), goalG: g.pro, unit: 'kcal', isKcal: true, isLimit: false },
+        carb: { label: 'Carb', rawG: carbD, data: carbD.map(v => Math.round(v * 4)), color: '#06b6d4', goal: Math.round(g.carb * 4), goalG: g.carb, unit: 'kcal', isKcal: true, isLimit: false },
+        fat: { label: 'Fat', rawG: fatD, data: fatD.map(v => Math.round(v * 9)), color: '#f97316', goal: Math.round(g.fat * 9), goalG: g.fat, unit: 'kcal', isKcal: true, isLimit: false },
+        fiber: { label: 'Fiber', rawG: fibD, data: fibD, color: '#14b8a6', goal: g.fiber, goalG: g.fiber, unit: 'g', isKcal: false, isLimit: false },
+        addedSugar: { label: 'Added Sugar', rawG: addSugD, data: addSugD, color: '#ec4899', goal: g.addedSugar || 25, goalG: g.addedSugar || 25, unit: 'g', isKcal: false, isLimit: true },
+        satFat: { label: 'Sat Fat', rawG: satFatD, data: satFatD, color: '#f43f5e', goal: g.satFat || 20, goalG: g.satFat || 20, unit: 'g', isKcal: false, isLimit: true }
       };
 
       const goalHint = document.getElementById('selectedMacroGoalHint');
@@ -2111,6 +2111,7 @@ Chỉ trả về JSON mảng hợp lệ:
               y: {
                 stacked: true,
                 beginAtZero: true,
+                title: { display: isMacroKcal, text: 'kcal', color: '#64748b', font: { size: 10, weight: '600' } },
                 ticks: {
                   color: axisColor,
                   callback: v => isMacroKcal ? Number(v).toLocaleString('vi-VN') : (v + 'g')
@@ -2122,7 +2123,9 @@ Chỉ trả về JSON mảng hợp lệ:
         });
       } else {
         const mm = macroMeta[sel];
-        goalHint.textContent = mm.isLimit ? `Giới hạn ≤ ${mm.goal}g` : `Mục tiêu ${mm.goal}g`;
+        goalHint.textContent = mm.isLimit
+          ? `Giới hạn ≤ ${mm.goal}${mm.unit}`
+          : (mm.isKcal ? `Mục tiêu ${mm.goal} kcal (${mm.goalG}g)` : `Mục tiêu ${mm.goal}g`);
         const maxV = Math.max(...mm.data, mm.goal || 0, 10);
         const lineColor = mm.isLimit ? '#e11d48' : '#059669';
         macroChartInst = new Chart(document.getElementById('macroChart').getContext('2d'), {
@@ -2131,16 +2134,33 @@ Chỉ trả về JSON mảng hợp lệ:
             labels: bLabels,
             datasets: [
               { label: mm.label, data: mm.data, backgroundColor: mm.color, borderRadius: 6, maxBarThickness: 30 },
-              { label: mm.isLimit ? `Giới hạn (${mm.goal}g)` : `Mục tiêu (${mm.goal}g)`, data: bLabels.map(() => mm.goal), type: 'line', borderColor: lineColor, borderWidth: 2, borderDash: [5, 4], pointRadius: 0, fill: false }
+              { label: mm.isLimit ? `Giới hạn (${mm.goal}${mm.unit})` : `Mục tiêu (${mm.goal}${mm.unit})`, data: bLabels.map(() => mm.goal), type: 'line', borderColor: lineColor, borderWidth: 2, borderDash: [5, 4], pointRadius: 0, fill: false }
             ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { color: '#334155', boxWidth: 10, font: { size: 11 } } } },
+            plugins: {
+              legend: { position: 'bottom', labels: { color: '#334155', boxWidth: 10, font: { size: 11 } } },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    if (ctx.datasetIndex === 0 && mm.isKcal) {
+                      return `${mm.label}: ${ctx.parsed.y} kcal (${mm.rawG[ctx.dataIndex]}g)`;
+                    }
+                    return `${ctx.dataset.label}: ${ctx.parsed.y} ${mm.unit}`;
+                  }
+                }
+              }
+            },
             scales: {
               x: { ticks: { color: axisColor, font: { size: 10 } }, grid: { display: false } },
-              y: { beginAtZero: true, suggestedMax: Math.ceil(maxV * 1.15), ticks: { color: axisColor, callback: v => v + 'g' }, grid: { color: gridColor } }
+              y: {
+                beginAtZero: true,
+                suggestedMax: Math.ceil(maxV * 1.15),
+                ticks: { color: axisColor, callback: v => mm.isKcal ? `${Number(v).toLocaleString('vi-VN')}` : (v + 'g') },
+                grid: { color: gridColor }
+              }
             }
           }
         });
@@ -2193,8 +2213,53 @@ Chỉ trả về JSON mảng hợp lệ:
         <div class="text-xs text-slate-500">Lượng calo trung bình hàng ngày (${stats.activeDays} ngày có dữ liệu)</div>
       `;
 
-      // Daily breakdown cards with SVG ring (newest first)
-      if (range !== '1y') {
+      // Daily breakdown (7d / 30d) OR Monthly breakdown (1y: recent months WITH data, max 12)
+      const bdTitleEl = document.getElementById('dailyBreakdownTitle');
+      if (range === '1y') {
+        if (bdTitleEl) bdTitleEl.textContent = 'Thống kê các tháng có dữ liệu (tối đa 12)';
+        const monthMap = {};
+        Object.keys(state.logs || {}).forEach(d => {
+          const entries = getDayEntries(d);
+          if (entries.length === 0) return;
+          const ym = d.slice(0, 7);
+          if (!monthMap[ym]) monthMap[ym] = [];
+          monthMap[ym].push(d);
+        });
+        const activeMonths = Object.keys(monthMap).sort().reverse().slice(0, 12);
+        const r = 16;
+        const circ = 2 * Math.PI * r;
+        if (activeMonths.length === 0) {
+          document.getElementById('dailyBreakdownList').innerHTML = `<div class="garmin-card p-4 text-center text-xs text-slate-500">Chưa có tháng nào có dữ liệu.</div>`;
+        } else {
+          document.getElementById('dailyBreakdownList').innerHTML = activeMonths.map(ym => {
+            const mDates = monthMap[ym];
+            const ms = computeAvgTotals(mDates);
+            const avgCal = Math.round(ms.avg.cal);
+            const pct = g.cal > 0 ? Math.round((avgCal / g.cal) * 100) : 0;
+            const offset = circ * (1 - Math.min(1, Math.max(0, pct / 100)));
+            const stroke = pct > 105 ? '#f43f5e' : '#0ea5e9';
+            const [yy, mm] = ym.split('-');
+            return `
+              <div class="w-full garmin-card px-4 py-3 flex items-center justify-between">
+                <div>
+                  <div class="text-sm font-bold text-slate-900">Tháng ${Number(mm)}/${yy}</div>
+                  <div class="text-xs text-slate-500 mt-0.5 tabular-nums">${ms.activeDays} ngày có dữ liệu · ${pct}% mục tiêu</div>
+                </div>
+                <div class="flex items-center gap-3">
+                  <div class="text-right">
+                    <div class="text-sm font-bold text-slate-900 tabular-nums">${avgCal.toLocaleString('vi-VN')} <span class="text-xs font-normal text-slate-500">kcal/ngày</span></div>
+                  </div>
+                  <svg viewBox="0 0 40 40" class="w-9 h-9 -rotate-90 shrink-0">
+                    <circle cx="20" cy="20" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="3.5" />
+                    <circle cx="20" cy="20" r="${r}" fill="none" stroke="${stroke}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" />
+                  </svg>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      } else {
+        if (bdTitleEl) bdTitleEl.textContent = 'Phân tích hàng ngày';
         const revDates = [...dates].reverse();
         const r = 16;
         const circ = 2 * Math.PI * r;
