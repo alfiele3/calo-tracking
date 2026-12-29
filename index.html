@@ -907,8 +907,20 @@
       box.innerHTML = `<p class="text-xs text-sky-700 animate-pulse">AI đang phân tích ảnh bữa ăn...</p>`;
       retryBtn.classList.add('hidden');
 
-      const foodListText = state.foods.map(f => `- ${f.id}: ${f.name}`).join('\n');
-      const prompt = `Nhìn ảnh bữa ăn này và liệt kê các món chính kèm khối lượng ước lượng (gram). Ưu tiên ghép với danh sách sau nếu khớp:\n${foodListText}\n\nChỉ trả về JSON mảng: [{"foodId":"id trong danh sách hoặc chuỗi rỗng","detectedName":"tên tiếng Việt","grams":150}].`;
+      const foodListText = state.foods.map(f => `- ${f.id}: ${f.name} (${f.cal} kcal, P:${f.pro}g, C:${f.carb}g, F:${f.fat}g / 100g)`).join('\n');
+      const prompt = `Nhìn ảnh bữa ăn này và ước lượng dinh dưỡng chính xác nhất có thể.
+Quy tắc:
+1. Nếu thành phần trong ảnh KHỚP với món có sẵn trong bảng thực phẩm bên dưới thì điền đúng "foodId" của món đó và ước lượng "grams".
+2. Nếu món ăn hoặc nguyên liệu KHÔNG CÓ trong bảng (để "foodId": ""), hãy tự chọn cách tối ưu nhất:
+   - Tách thành từng thành phần riêng lẻ nếu nhìn rõ trên đĩa (ví dụ: thịt nướng, bún, rau sống).
+   - Hoặc gộp thành dinh dưỡng trọn gói của cả món ăn nếu là món hỗn hợp khó tách (ví dụ: phở bò, cơm tấm, bánh mì kẹp, canh chua).
+3. Với mỗi mục KHÔNG có trong bảng, bắt buộc ước lượng trực tiếp dinh dưỡng cho đúng phần "grams" đó: cal (kcal), pro (g), carb (g), fat (g), fiber (g), sugar (g).
+
+Bảng thực phẩm có sẵn:
+${foodListText}
+
+Chỉ trả về JSON mảng hợp lệ:
+[{"foodId":"id hoặc chuỗi rỗng","detectedName":"tên tiếng Việt rõ ràng","grams":150,"cal":250,"pro":18,"carb":30,"fat":6,"fiber":2,"sugar":4}]`;
 
       const savedModel = getSavedModel();
       const modelsToTry = Array.from(new Set([savedModel, 'gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']));
@@ -963,42 +975,175 @@
 
     function renderAiMatches(items) {
       const box = document.getElementById('aiScanResultBox');
-      const foodOptionsHtml = (selectedId) => state.foods.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === selectedId ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('');
+      const normalized = items.map(it => {
+        const matched = it.foodId && state.foods.some(f => f.id === it.foodId) ? it.foodId : '';
+        const baseGrams = Math.max(1, Math.round(Number(it.grams) || 100));
+        return {
+          foodId: matched,
+          detectedName: String(it.detectedName || 'Món ăn').trim(),
+          baseGrams,
+          grams: baseGrams,
+          cal: Math.max(0, Number(it.cal) || 0),
+          pro: Math.max(0, Number(it.pro) || 0),
+          carb: Math.max(0, Number(it.carb) || 0),
+          fat: Math.max(0, Number(it.fat) || 0),
+          fiber: Math.max(0, Number(it.fiber) || 0),
+          sugar: Math.max(0, Number(it.sugar) || 0)
+        };
+      });
+
+      const getScaled = (it, selFoodId, grams) => {
+        const g = Math.max(1, Number(grams) || it.baseGrams);
+        if (selFoodId && selFoodId !== '__ai__') {
+          const f = state.foods.find(x => x.id === selFoodId);
+          if (f) {
+            const k = g / 100;
+            return {
+              name: f.name,
+              isAi: false,
+              cal: Math.round((f.cal || 0) * k),
+              pro: round1((f.pro || 0) * k),
+              carb: round1((f.carb || 0) * k),
+              fat: round1((f.fat || 0) * k),
+              fiber: round1((f.fiber || 0) * k),
+              sugar: round1((f.sugar || 0) * k)
+            };
+          }
+        }
+        const k = g / it.baseGrams;
+        return {
+          name: it.detectedName,
+          isAi: true,
+          cal: Math.round(it.cal * k),
+          pro: round1(it.pro * k),
+          carb: round1(it.carb * k),
+          fat: round1(it.fat * k),
+          fiber: round1(it.fiber * k),
+          sugar: round1(it.sugar * k)
+        };
+      };
+
+      const foodOptionsHtml = (it) => {
+        const aiOpt = `<option value="__ai__" ${!it.foodId ? 'selected' : ''}>[AI ước lượng] ${escapeHtml(it.detectedName)}</option>`;
+        return aiOpt + state.foods.map(f => `<option value="${escapeHtml(f.id)}" ${f.id === it.foodId ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('');
+      };
+
       box.innerHTML = `
-        <div class="flex items-center justify-between mb-1">
-          <span class="text-xs font-bold text-emerald-600">Kết quả AI (${items.length} món)</span>
-          <button type="button" id="addAiItemsBtn" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">+ Thêm vào bữa</button>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold text-emerald-700">Kết quả AI (${normalized.length} mục)</span>
+          <button type="button" id="addAiItemsBtn" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">+ Thêm vào bữa</button>
         </div>
         <div class="space-y-2">
-          ${items.map((it, idx) => `
-            <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200">
-              <input type="checkbox" class="ai-row-chk accent-emerald-400 w-4 h-4 shrink-0" checked data-idx="${idx}" />
-              <div class="min-w-0 flex-1">
-                <div class="text-[10px] text-slate-500 truncate">${escapeHtml(it.detectedName || 'Món ăn')}</div>
-                <select class="ai-row-food w-full mt-0.5 text-xs bg-slate-50 border border-slate-300 rounded-lg px-1.5 py-1 text-slate-900" data-idx="${idx}">${foodOptionsHtml(it.foodId)}</select>
+          ${normalized.map((it, idx) => {
+            const sc = getScaled(it, it.foodId || '__ai__', it.grams);
+            return `
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200 space-y-1.5" data-ai-card="${idx}">
+              <div class="flex items-center gap-2">
+                <input type="checkbox" class="ai-row-chk accent-emerald-600 w-4 h-4 shrink-0" checked data-idx="${idx}" />
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="ai-row-badge text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${sc.isAi ? 'bg-amber-100 text-amber-800' : 'bg-sky-50 text-sky-700'}" data-idx="${idx}">${sc.isAi ? 'AI ước lượng' : 'Có trong bảng'}</span>
+                    <span class="text-[11px] text-slate-600 font-medium truncate">${escapeHtml(it.detectedName)}</span>
+                  </div>
+                  <select class="ai-row-food w-full mt-1 text-xs bg-slate-50 border border-slate-300 rounded-lg px-1.5 py-1 text-slate-900" data-idx="${idx}">${foodOptionsHtml(it)}</select>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <input type="number" min="1" step="5" value="${it.grams}" class="ai-row-gram w-14 text-xs bg-slate-50 border border-slate-300 rounded-lg px-1.5 py-1 text-right text-slate-900 tabular-nums" data-idx="${idx}" />
+                  <span class="text-[10px] text-slate-500">g</span>
+                </div>
               </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <input type="number" min="1" step="5" value="${Math.max(10, Math.round(Number(it.grams) || 150))}" class="ai-row-gram w-14 text-xs bg-slate-50 border border-slate-300 rounded-lg px-1.5 py-1 text-right text-slate-900" data-idx="${idx}" />
-                <span class="text-[10px] text-slate-500">g</span>
+              <div class="ai-row-macros pl-6 text-[11px] text-slate-500 tabular-nums" data-idx="${idx}">
+                <strong class="text-emerald-700">${sc.cal} kcal</strong> · Đạm ${sc.pro}g · Carb ${sc.carb}g · Mỡ ${sc.fat}g · Xơ ${sc.fiber}g · Đg ${sc.sugar}g
               </div>
-            </div>
-          `).join('')}
+              <label class="ai-save-wrap pl-6 flex items-center gap-1.5 text-[10px] text-slate-500 cursor-pointer ${sc.isAi ? '' : 'hidden'}" data-idx="${idx}">
+                <input type="checkbox" class="ai-save-food accent-sky-600 w-3.5 h-3.5" data-idx="${idx}" />
+                <span>Lưu thêm món này vào bảng thực phẩm (tính theo 100g)</span>
+              </label>
+            </div>`;
+          }).join('')}
         </div>
       `;
+
+      const refreshRow = (idx) => {
+        const it = normalized[idx];
+        const selVal = box.querySelector(`.ai-row-food[data-idx="${idx}"]`).value;
+        const grams = Number(box.querySelector(`.ai-row-gram[data-idx="${idx}"]`).value) || it.baseGrams;
+        const sc = getScaled(it, selVal, grams);
+        const badge = box.querySelector(`.ai-row-badge[data-idx="${idx}"]`);
+        badge.textContent = sc.isAi ? 'AI ước lượng' : 'Có trong bảng';
+        badge.className = `ai-row-badge text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${sc.isAi ? 'bg-amber-100 text-amber-800' : 'bg-sky-50 text-sky-700'}`;
+        box.querySelector(`.ai-row-macros[data-idx="${idx}"]`).innerHTML =
+          `<strong class="text-emerald-700">${sc.cal} kcal</strong> · Đạm ${sc.pro}g · Carb ${sc.carb}g · Mỡ ${sc.fat}g · Xơ ${sc.fiber}g · Đg ${sc.sugar}g`;
+        box.querySelector(`.ai-save-wrap[data-idx="${idx}"]`).classList.toggle('hidden', !sc.isAi);
+      };
+
+      box.querySelectorAll('.ai-row-food, .ai-row-gram').forEach(el => {
+        el.addEventListener('input', () => refreshRow(Number(el.getAttribute('data-idx'))));
+        el.addEventListener('change', () => refreshRow(Number(el.getAttribute('data-idx'))));
+      });
+
       document.getElementById('addAiItemsBtn').addEventListener('click', () => {
         const meal = document.getElementById('scanMealSelect').value;
         const added = [];
+        let savedFoodsCount = 0;
+
         box.querySelectorAll('.ai-row-chk:checked').forEach(chk => {
-          const idx = chk.getAttribute('data-idx');
-          const food = state.foods.find(f => f.id === box.querySelector(`.ai-row-food[data-idx="${idx}"]`).value);
-          const grams = Number(box.querySelector(`.ai-row-gram[data-idx="${idx}"]`).value) || 100;
-          if (food) added.push(createLogItem(meal, food, grams));
+          const idx = Number(chk.getAttribute('data-idx'));
+          const it = normalized[idx];
+          const selVal = box.querySelector(`.ai-row-food[data-idx="${idx}"]`).value;
+          const grams = Math.max(1, Number(box.querySelector(`.ai-row-gram[data-idx="${idx}"]`).value) || it.baseGrams);
+
+          if (selVal && selVal !== '__ai__') {
+            const food = state.foods.find(f => f.id === selVal);
+            if (food) added.push(createLogItem(meal, food, grams));
+          } else {
+            const sc = getScaled(it, '__ai__', grams);
+            const saveChk = box.querySelector(`.ai-save-food[data-idx="${idx}"]`);
+            const per100 = {
+              id: `ai_${Date.now()}_${idx}`,
+              name: it.detectedName,
+              cal: round1((sc.cal * 100) / grams),
+              pro: round1((sc.pro * 100) / grams),
+              carb: round1((sc.carb * 100) / grams),
+              fat: round1((sc.fat * 100) / grams),
+              fiber: round1((sc.fiber * 100) / grams),
+              sugar: round1((sc.sugar * 100) / grams)
+            };
+            if (saveChk && saveChk.checked) {
+              state.foods.push(normalizeFood(per100));
+              savedFoodsCount++;
+            }
+            const entry = {
+              uid: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              date: currentDate,
+              meal,
+              foodId: per100.id,
+              name: it.detectedName,
+              grams,
+              cal: sc.cal,
+              pro: sc.pro,
+              carb: sc.carb,
+              fat: sc.fat,
+              fiber: sc.fiber,
+              sugar: sc.sugar
+            };
+            if (!Array.isArray(state.logs[currentDate])) state.logs[currentDate] = [];
+            state.logs[currentDate].push(entry);
+            added.push(entry);
+          }
         });
+
         if (added.length > 0) {
-          saveState(); renderSummary(); renderEntries();
-          if (sheetCfg.url) postToSheet({ action: 'addLog', items: added });
+          saveState();
+          renderAll();
+          if (sheetCfg.url) {
+            postToSheet({ action: 'addLog', items: added });
+            if (savedFoodsCount > 0) postToSheet({ action: 'syncFoods', foods: state.foods });
+          }
           switchTab('log');
-          showToast(`Đã thêm ${added.length} món vào bữa ${meal}`);
+          showToast(savedFoodsCount > 0
+            ? `Đã thêm ${added.length} mục & lưu ${savedFoodsCount} món mới vào bảng`
+            : `Đã thêm ${added.length} mục vào bữa ${meal}`);
         }
       });
     }
