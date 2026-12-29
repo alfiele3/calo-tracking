@@ -66,14 +66,17 @@
   <div class="max-w-md mx-auto px-4 pt-4 pb-28">
     <!-- Top Header -->
     <header class="flex items-center justify-between gap-2 mb-4">
-      <div class="flex items-center gap-2 min-w-0">
-        <h1 class="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap">MacroTrack</h1>
-        <button type="button" id="syncBadgeBtn" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 transition whitespace-nowrap">Lưu máy</button>
+      <div class="flex items-center gap-1.5 min-w-0">
+        <h1 class="text-[17px] font-bold tracking-tight text-slate-900 whitespace-nowrap">MacroTrack</h1>
+        <button type="button" id="syncBadgeBtn" class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 transition whitespace-nowrap">Lưu máy</button>
       </div>
-      <div class="flex items-center gap-0.5 bg-white border border-slate-200 shadow-sm rounded-xl p-1 shrink-0">
+      <div class="flex items-center gap-0.5 bg-white border border-slate-200 shadow-sm rounded-xl p-0.5 shrink-0">
         <button id="prevDayBtn" class="w-6 h-7 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 text-sm" aria-label="Ngày trước">&lsaquo;</button>
-        <span id="weekdayBadge" class="text-[11px] font-bold text-sky-700 pl-0.5 pr-0.5 whitespace-nowrap"></span>
-        <input id="datePicker" type="date" class="bg-transparent text-xs font-medium text-slate-900 px-0.5 focus:outline-none w-[108px]" />
+        <div class="relative flex items-center gap-1 px-1 py-1 cursor-pointer">
+          <span id="weekdayBadge" class="text-[11px] font-bold text-sky-700 whitespace-nowrap"></span>
+          <span id="dateDisplayText" class="text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">29/12/2026</span>
+          <input id="datePicker" type="date" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Chọn ngày" />
+        </div>
         <button id="nextDayBtn" class="w-6 h-7 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 text-sm" aria-label="Ngày sau">&rsaquo;</button>
       </div>
     </header>
@@ -2072,11 +2075,12 @@ Chỉ trả về JSON mảng hợp lệ:
       const goalHint = document.getElementById('selectedMacroGoalHint');
       if (sel === 'all') {
         goalHint.textContent = stats.activeDays > 0 ? `${stats.activeDays} ngày có dữ liệu` : 'Chưa có dữ liệu';
-        const datasets = grp === 'macros'
+        const isMacroKcal = grp === 'macros';
+        const datasets = isMacroKcal
           ? [
-              { label: 'Carb', data: carbD, backgroundColor: '#06b6d4', borderRadius: 2, maxBarThickness: 26 },
-              { label: 'Fat', data: fatD, backgroundColor: '#f97316', borderRadius: 2, maxBarThickness: 26 },
-              { label: 'Protein', data: proD, backgroundColor: '#8b5cf6', borderRadius: 6, maxBarThickness: 26 }
+              { label: 'Carb', data: carbD.map(v => Math.round(v * 4)), rawG: carbD, backgroundColor: '#06b6d4', borderRadius: 2, maxBarThickness: 26 },
+              { label: 'Fat', data: fatD.map(v => Math.round(v * 9)), rawG: fatD, backgroundColor: '#f97316', borderRadius: 2, maxBarThickness: 26 },
+              { label: 'Protein', data: proD.map(v => Math.round(v * 4)), rawG: proD, backgroundColor: '#8b5cf6', borderRadius: 6, maxBarThickness: 26 }
             ]
           : [
               { label: 'Fiber', data: fibD, backgroundColor: '#14b8a6', borderRadius: 2, maxBarThickness: 26 },
@@ -2089,10 +2093,30 @@ Chỉ trả về JSON mảng hợp lệ:
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { color: '#334155', usePointStyle: true, boxWidth: 8, font: { size: 11 } } } },
+            plugins: {
+              legend: { position: 'bottom', labels: { color: '#334155', usePointStyle: true, boxWidth: 8, font: { size: 11 } } },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    if (isMacroKcal && ctx.dataset.rawG) {
+                      return `${ctx.dataset.label}: ${ctx.parsed.y} kcal (${ctx.dataset.rawG[ctx.dataIndex]}g)`;
+                    }
+                    return `${ctx.dataset.label}: ${ctx.parsed.y}g`;
+                  }
+                }
+              }
+            },
             scales: {
               x: { stacked: true, ticks: { color: axisColor, font: { size: 10 } }, grid: { display: false } },
-              y: { stacked: true, beginAtZero: true, ticks: { color: axisColor, callback: v => v + 'g' }, grid: { color: gridColor } }
+              y: {
+                stacked: true,
+                beginAtZero: true,
+                ticks: {
+                  color: axisColor,
+                  callback: v => isMacroKcal ? Number(v).toLocaleString('vi-VN') : (v + 'g')
+                },
+                grid: { color: gridColor }
+              }
             }
           }
         });
@@ -2261,6 +2285,10 @@ Chỉ trả về JSON mảng hợp lệ:
       const dt = new Date(parts[0], parts[1] - 1, parts[2]);
       const names = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
       el.textContent = names[dt.getDay()] || '';
+      const dTxt = document.getElementById('dateDisplayText');
+      if (dTxt) {
+        dTxt.textContent = `${String(parts[2]).padStart(2, '0')}/${String(parts[1]).padStart(2, '0')}/${parts[0]}`;
+      }
     }
 
     function renderAll() {
