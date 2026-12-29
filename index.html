@@ -602,9 +602,12 @@
         </div>
         <p class="text-[10px] text-slate-400">Đổi số lượng sẽ tự động tính lại Calo/Macro theo tỷ lệ ban đầu; bạn vẫn có thể chỉnh tay bất kỳ ô nào.</p>
       </div>
-      <div class="flex justify-end gap-2 pt-1">
-        <button type="button" id="cancelEditEntryBtn" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-medium text-slate-700">Huỷ</button>
-        <button type="button" id="saveEditEntryBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white">Lưu thay đổi</button>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" id="aiCalcEditEntryBtn" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-xs font-bold text-white transition">AI tính</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="cancelEditEntryBtn" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-medium text-slate-700">Huỷ</button>
+          <button type="button" id="saveEditEntryBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white">Lưu thay đổi</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2648,6 +2651,50 @@ Chỉ trả về JSON mảng hợp lệ:
     // Edit Entry Modal events
     document.getElementById('closeEditEntryBtn').addEventListener('click', closeEditEntryModal);
     document.getElementById('cancelEditEntryBtn').addEventListener('click', closeEditEntryModal);
+    document.getElementById('aiCalcEditEntryBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('aiCalcEditEntryBtn');
+      const name = document.getElementById('editEntryName').value.trim();
+      const qty = Number(document.getElementById('editEntryGrams').value);
+      const unit = document.getElementById('editEntryUnit').value || '100g';
+      if (!name || !(qty > 0)) {
+        showToast('Hãy nhập tên món và số lượng hợp lệ');
+        return;
+      }
+      const amountLabel = isPer100Unit(unit)
+        ? `${qty}${unit.toLowerCase().includes('ml') ? 'ml' : 'g'}`
+        : `${qty} × ${unit}`;
+      btn.disabled = true;
+      btn.textContent = 'Đang tính...';
+      try {
+        const est = await callAiEstimateFood(name, amountLabel);
+        if (est) {
+          document.getElementById('editEntryCal').value = Math.round(est.cal);
+          document.getElementById('editEntryPro').value = round1(est.pro);
+          document.getElementById('editEntryCarb').value = round1(est.carb);
+          document.getElementById('editEntryFat').value = round1(est.fat);
+          document.getElementById('editEntryFiber').value = round1(est.fiber);
+          document.getElementById('editEntryAddedSugar').value = round1(est.addedSugar || 0);
+          document.getElementById('editEntrySatFat').value = round1(est.satFat || 0);
+          editingEntryBase = {
+            qty,
+            cal: est.cal,
+            pro: est.pro,
+            carb: est.carb,
+            fat: est.fat,
+            fiber: est.fiber,
+            sugar: 0,
+            addedSugar: est.addedSugar || 0,
+            satFat: est.satFat || 0
+          };
+          showToast(`AI đã tính lại cho ${name} (${amountLabel})`);
+        }
+      } catch (err) {
+        showToast('Lỗi AI: ' + (err.message || 'Thử lại'));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'AI tính';
+      }
+    });
     document.getElementById('editEntryGrams').addEventListener('input', () => {
       if (!editingEntryBase) return;
       const newQty = Number(document.getElementById('editEntryGrams').value);
