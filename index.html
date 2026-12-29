@@ -436,12 +436,13 @@
       <!-- Google Sheets Sync -->
       <div class="garmin-card p-4 space-y-2.5">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Đồng bộ Google Sheets</h2>
-        <p class="text-[11px] text-slate-500">Dán link Web App từ <code>Code.gs</code> để đồng bộ giữa iPhone và máy tính.</p>
+        <p class="text-[11px] text-slate-500">Dán link Web App từ <code>Code.gs</code>. Bấm <b>Lưu &amp; Đẩy lên Sheets</b> để ghi toàn bộ dữ liệu từ app sang Google Sheets (cập nhật bảng &amp; biểu đồ).</p>
         <input id="sheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900" />
         <input id="sheetTokenInput" type="password" placeholder="Mã PIN / Token (ví dụ: 123456)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900" />
         <div class="flex gap-2 pt-1">
-          <button type="button" id="saveAndPullSheetBtn" class="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Lưu &amp; Tải từ Sheets</button>
-          <button type="button" id="disconnectSheetBtn" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-medium">Ngắt</button>
+          <button type="button" id="saveAndPullSheetBtn" class="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Lưu &amp; Đẩy lên Sheets</button>
+          <button type="button" id="pullOnlySheetBtn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Tải về</button>
+          <button type="button" id="disconnectSheetBtn" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium">Ngắt</button>
         </div>
         <div id="sheetSyncStatus" class="text-[11px] text-slate-500">Chưa kết nối Google Sheets.</div>
       </div>
@@ -665,37 +666,168 @@
         : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 transition';
     }
 
+    function flattenAllLogs() {
+      const items = [];
+      Object.keys(state.logs || {}).sort().forEach(dateStr => {
+        const list = Array.isArray(state.logs[dateStr]) ? state.logs[dateStr] : [];
+        list.forEach(e => {
+          if (!e || !e.name) return;
+          items.push({
+            date: dateStr,
+            meal: e.meal || 'Phụ',
+            name: e.name,
+            grams: Number(e.grams) || 1,
+            unit: e.unit || '100g',
+            cal: Number(e.cal) || 0,
+            pro: Number(e.pro) || 0,
+            carb: Number(e.carb) || 0,
+            fat: Number(e.fat) || 0,
+            fiber: Number(e.fiber) || 0,
+            sugar: Number(e.sugar) || 0,
+            isAi: !!e.isAi,
+            direct: true
+          });
+        });
+      });
+      return items;
+    }
+
+    function mergeLogsSafe(localLogs, sheetLogs) {
+      const merged = {};
+      const seen = new Set();
+      const addEntry = (dateStr, entry) => {
+        if (!entry || !entry.name) return;
+        const key = `${dateStr}|${String(entry.meal||'').trim().toLowerCase()}|${String(entry.name).trim().toLowerCase()}|${round1(Number(entry.grams)||0)}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        if (!merged[dateStr]) merged[dateStr] = [];
+        merged[dateStr].push(entry);
+      };
+      // Ưu tiên giữ nguyên toàn bộ dữ liệu trên máy trước
+      Object.keys(localLogs || {}).forEach(d => {
+        (Array.isArray(localLogs[d]) ? localLogs[d] : []).forEach(e => addEntry(d, e));
+      });
+      // Chỉ bổ sung thêm các dòng có trên Sheets mà máy chưa có
+      Object.keys(sheetLogs || {}).forEach(d => {
+        (Array.isArray(sheetLogs[d]) ? sheetLogs[d] : []).forEach(e => addEntry(d, e));
+      });
+      return merged;
+    }
+
+    async function pushAllToSheet(showFeedback = true) {
+      if (!sheetCfg.url) return false;
+      const status = document.getElementById('sheetSyncStatus');
+      const token = sheetCfg.token || '';
+      const sep = sheetCfg.url.includes('?') ? '&' : '?';
+      try {
+        updateSyncBadge('Đang đẩy lên...', true);
+        if (status) status.textContent = 'Đang ghi dữ liệu từ app lên Google Sheets...';
+
+        // 1. Ghi Mục tiêu (B6:B11)
+        const goalsOk = await postToSheet({ action: 'updateGoals', goals: state.goals });
+        if (goalsOk) state.goalsDirty = false;
+
+        // 2. Ghi Nhật ký (A:J) — thử POST trước, nếu iPhone Safari chặn 302/CORS thì tự chia nhỏ gửi qua GET
+        const allItems = flattenAllLogs();
+        let logsOk = false;
+        try {
+          const res = await fetch(sheetCfg.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ token, action: 'syncLogs', clearFirst: true, items: allItems })
+          });
+          const data = await res.json();
+          if (data && data.ok) logsOk = true;
+        } catch (postErr) {
+          logsOk = false;
+        }
+
+        if (!logsOk) {
+          // Fallback GET theo lô nhỏ (tránh lỗi CORS/302 trên Safari)
+          const chunkSize = 3;
+          let allChunksOk = true;
+          if (allItems.length === 0) {
+            const p = JSON.stringify({ action: 'syncLogs', clearFirst: true, items: [] });
+            const r = await fetch(`${sheetCfg.url}${sep}token=${encodeURIComponent(token)}&action=syncLogs&payload=${encodeURIComponent(p)}`);
+            const d = await r.json();
+            allChunksOk = !!(d && d.ok);
+          } else {
+            for (let i = 0; i < allItems.length; i += chunkSize) {
+              const chunk = allItems.slice(i, i + chunkSize).map(it => ({
+                date: it.date, meal: it.meal, name: it.name, grams: it.grams,
+                cal: Math.round(it.cal * 10) / 10, pro: Math.round(it.pro * 10) / 10,
+                carb: Math.round(it.carb * 10) / 10, fat: Math.round(it.fat * 10) / 10,
+                fiber: Math.round(it.fiber * 10) / 10, sugar: Math.round(it.sugar * 10) / 10
+              }));
+              const p = JSON.stringify({ action: 'syncLogs', clearFirst: i === 0, items: chunk });
+              const r = await fetch(`${sheetCfg.url}${sep}token=${encodeURIComponent(token)}&action=syncLogs&payload=${encodeURIComponent(p)}`);
+              const d = await r.json();
+              if (!d || !d.ok) {
+                throw new Error((d && d.error) ? d.error : 'Cần dán Code.gs bản mới & Triển khai phiên bản mới');
+              }
+            }
+          }
+          logsOk = allChunksOk;
+        }
+
+        // 3. Thử đồng bộ bảng Thực phẩm (nếu fail không làm hỏng việc ghi Nhật ký)
+        postToSheet({ action: 'syncFoods', foods: state.foods }).catch(() => {});
+
+        if (logsOk) state.logsDirty = false;
+        saveState();
+        updateSyncBadge(logsOk && goalsOk ? 'Đã đồng bộ' : 'Lỗi đồng bộ', logsOk && goalsOk);
+        const nowStr = new Date().toLocaleTimeString('vi-VN');
+        if (status) {
+          status.textContent = logsOk
+            ? `Đã đẩy ${allItems.length} dòng nhật ký & mục tiêu lên Sheets lúc ${nowStr}.`
+            : 'Chưa ghi được nhật ký lên Sheets — hãy cập nhật Code.gs mới và chọn Triển khai → Phiên bản mới.';
+        }
+        if (showFeedback) {
+          showToast(logsOk ? `Đã đẩy ${allItems.length} dòng lên Google Sheets` : 'Lỗi đẩy nhật ký lên Sheets');
+        }
+        return logsOk;
+      } catch (err) {
+        updateSyncBadge('Lỗi đồng bộ', false);
+        if (status) status.textContent = 'Lỗi đẩy lên Sheets: ' + (err.message || 'Kiểm tra bản triển khai Code.gs mới');
+        if (showFeedback) showToast('Không đẩy được lên Sheets');
+        return false;
+      }
+    }
+
     async function pullFromSheet(showFeedback = true) {
       if (!sheetCfg.url) return false;
       const status = document.getElementById('sheetSyncStatus');
       try {
-        updateSyncBadge('Đang đồng bộ...', true);
-        // Nếu người dùng đã sửa mục tiêu trên máy, đẩy lên Sheets TRƯỚC khi tải về
-        if (state.goalsDirty) {
-          const pushed = await postToSheet({ action: 'updateGoals', goals: state.goals });
-          if (pushed) {
-            state.goalsDirty = false;
-            saveState();
-          }
-        }
+        updateSyncBadge('Đang tải...', true);
         const sep = sheetCfg.url.includes('?') ? '&' : '?';
         const res = await fetch(`${sheetCfg.url}${sep}token=${encodeURIComponent(sheetCfg.token || '')}`);
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Lỗi không xác định');
         if (Array.isArray(data.foods) && data.foods.length > 0) {
-          // Giữ lại chỉ số Xơ / Đường cục bộ nếu trên Sheets chưa có cột tương ứng
           const localMap = {};
           state.foods.forEach(lf => { localMap[String(lf.name || '').trim().toLowerCase()] = lf; });
-          state.foods = data.foods.map(f => {
+          const sheetFoodNames = new Set(data.foods.map(f => String(f.name || '').trim().toLowerCase()));
+          const mergedFoods = data.foods.map(f => {
             const lf = localMap[String(f.name || '').trim().toLowerCase()];
             return normalizeFood({
               ...f,
+              unit: lf ? lf.unit : (f.unit || '100g'),
               fiber: f.fiber ?? (lf ? lf.fiber : 0),
               sugar: f.sugar ?? (lf ? lf.sugar : 0)
             });
           });
+          // Giữ lại các món người dùng tự thêm trên máy nếu chưa có trên Sheets
+          state.foods.forEach(lf => {
+            if (!sheetFoodNames.has(String(lf.name || '').trim().toLowerCase())) {
+              mergedFoods.push(lf);
+            }
+          });
+          state.foods = mergedFoods;
         }
-        if (data.logs && typeof data.logs === 'object') state.logs = data.logs;
+        if (data.logs && typeof data.logs === 'object') {
+          // KHÔNG xoá trắng dữ liệu máy — chỉ gộp thêm dòng chưa có từ Sheets
+          state.logs = mergeLogsSafe(state.logs, data.logs);
+        }
         if (data.goals && typeof data.goals === 'object' && !state.goalsDirty) {
           state.goals = { ...state.goals, ...data.goals };
         }
@@ -703,11 +835,9 @@
         renderAll();
         updateSyncBadge('Đã kết nối', true);
         if (status) {
-          status.textContent = state.goalsDirty
-            ? 'Đã tải dữ liệu (chưa đẩy được mục tiêu mới lên Sheets — hãy kiểm tra quyền triển khai Code.gs).'
-            : 'Đồng bộ thành công lúc ' + new Date().toLocaleTimeString('vi-VN') + ' · Mục tiêu: ' + state.goals.cal + ' kcal';
+          status.textContent = 'Đã tải & gộp từ Sheets lúc ' + new Date().toLocaleTimeString('vi-VN') + ' (giữ nguyên dữ liệu đã nhập trên máy).';
         }
-        if (showFeedback) showToast(state.goalsDirty ? 'Đã tải món & nhật ký (giữ mục tiêu mới trên máy)' : 'Đã đồng bộ dữ liệu với Google Sheets');
+        if (showFeedback) showToast('Đã tải & gộp dữ liệu từ Google Sheets');
         return true;
       } catch (err) {
         updateSyncBadge('Lỗi đồng bộ', false);
@@ -1391,6 +1521,41 @@ Chỉ trả về JSON mảng hợp lệ:
       const axisColor = '#475569';
       const gridColor = 'rgba(15,23,42,0.08)';
 
+      const target100LinePlugin = {
+        id: 'target100Line',
+        afterDatasetsDraw(chart) {
+          const { ctx, chartArea, scales } = chart;
+          if (!chartArea || !scales?.x) return;
+          const xPos = scales.x.getPixelForValue(100);
+          if (xPos < chartArea.left || xPos > chartArea.right) return;
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = '#059669';
+          ctx.lineWidth = 2;
+          ctx.moveTo(xPos, chartArea.top);
+          ctx.lineTo(xPos, chartArea.bottom);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const label = '100%';
+          ctx.font = 'bold 10px -apple-system, BlinkMacSystemFont, sans-serif';
+          const tw = ctx.measureText(label).width;
+          const bw = tw + 10;
+          const bh = 16;
+          const bx = Math.min(Math.max(xPos - bw / 2, chartArea.left), chartArea.right - bw);
+          const by = Math.max(2, chartArea.top - bh - 3);
+          ctx.fillStyle = '#059669';
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 4) : ctx.rect(bx, by, bw, bh);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, bx + bw / 2, by + bh / 2 + 0.5);
+          ctx.restore();
+        }
+      };
+
       adequacyChartInst = new Chart(document.getElementById('adequacyChart').getContext('2d'), {
         type: 'bar',
         data: {
@@ -1402,10 +1567,12 @@ Chỉ trả về JSON mảng hợp lệ:
             borderRadius: 6
           }]
         },
+        plugins: [target100LinePlugin],
         options: {
           indexAxis: 'y',
           responsive: true,
           maintainAspectRatio: false,
+          layout: { padding: { top: 20 } },
           plugins: { legend: { display: false } },
           scales: {
             x: { beginAtZero: true, suggestedMax: 120, ticks: { color: axisColor, callback: v => v + '%' }, grid: { color: gridColor } },
@@ -1545,7 +1712,7 @@ Chỉ trả về JSON mảng hợp lệ:
     });
 
     document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
-    document.getElementById('syncBadgeBtn').addEventListener('click', () => { if (sheetCfg.url) pullFromSheet(true); else switchTab('goals'); });
+    document.getElementById('syncBadgeBtn').addEventListener('click', () => { if (sheetCfg.url) pushAllToSheet(true); else switchTab('goals'); });
 
     // 1-tap camera input triggers direct preview + auto AI scan
     document.getElementById('directCameraInput').addEventListener('change', (e) => {
@@ -1574,8 +1741,9 @@ Chỉ trả về JSON mảng hợp lệ:
       const chosenUnit = document.getElementById('entryUnitSelect')?.value || (food ? food.unit : '100g');
       if (!food || !(grams > 0)) return;
       const item = createLogItem(meal, { ...food, unit: chosenUnit }, grams);
+      state.logsDirty = true;
       saveState(); renderSummary(); renderEntries();
-      if (sheetCfg.url) postToSheet({ action: 'addLog', item });
+      if (sheetCfg.url) postToSheet({ action: 'addLog', item }).then(ok => { if (ok) { state.logsDirty = false; saveState(); } });
       showToast(`Đã thêm ${food.name}`);
     });
 
@@ -1751,6 +1919,13 @@ Chỉ trả về JSON mảng hợp lệ:
       const token = document.getElementById('sheetTokenInput').value.trim();
       if (!url) { showToast('Hãy dán link Apps Script'); return; }
       sheetCfg = { url, token }; saveSheetCfg(sheetCfg);
+      await pushAllToSheet(true);
+    });
+    document.getElementById('pullOnlySheetBtn').addEventListener('click', async () => {
+      const url = document.getElementById('sheetUrlInput').value.trim();
+      const token = document.getElementById('sheetTokenInput').value.trim();
+      if (!url) { showToast('Hãy dán link Apps Script'); return; }
+      sheetCfg = { url, token }; saveSheetCfg(sheetCfg);
       await pullFromSheet(true);
     });
     document.getElementById('disconnectSheetBtn').addEventListener('click', () => {
@@ -1787,8 +1962,12 @@ Chỉ trả về JSON mảng hợp lệ:
     updateApiKeyStatus();
     renderAll();
     if (sheetCfg.url) {
-      updateSyncBadge('Đã kết nối', true);
-      pullFromSheet(false);
+      if (state.logsDirty || state.goalsDirty) {
+        updateSyncBadge('Chờ đẩy', true);
+        pushAllToSheet(false);
+      } else {
+        updateSyncBadge('Đã kết nối', true);
+      }
     }
   </script>
 </body>
