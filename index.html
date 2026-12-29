@@ -277,11 +277,37 @@
 
     <!-- TAB 4: BẢNG THỰC PHẨM (EXCEL) -->
     <section id="tab-foods" class="hidden space-y-3.5">
+      <datalist id="unitSuggestions">
+        <option value="100g"></option>
+        <option value="100ml"></option>
+        <option value="1 quả"></option>
+        <option value="1 hộp"></option>
+        <option value="1 ly"></option>
+        <option value="1 muỗng"></option>
+        <option value="1 bát"></option>
+        <option value="1 tô"></option>
+        <option value="1 lát"></option>
+        <option value="1 phần"></option>
+      </datalist>
+
+      <!-- AI Auto-Calculate Food Bar -->
+      <div class="garmin-card p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-sky-700">AI tự tính dinh dưỡng món mới</h2>
+          <span class="text-[10px] text-slate-500">Có thể sửa tay sau khi thêm</span>
+        </div>
+        <form id="aiAddFoodForm" class="flex flex-wrap gap-2">
+          <input id="aiFoodNameInput" type="text" placeholder="Ví dụ: Sữa đạm cao TH, Phở bò..." class="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-sky-400" />
+          <input id="aiFoodUnitInput" list="unitSuggestions" value="100g" class="w-24 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-sky-400" />
+          <button type="submit" id="aiAddFoodBtn" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-xs font-bold transition">AI tính</button>
+        </form>
+      </div>
+
       <div class="garmin-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Bảng thực phẩm (mỗi 100g)</h2>
-            <p class="text-[11px] text-slate-500 mt-0.5">Bấm thẳng vào ô để sửa như Excel.</p>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Bảng thực phẩm</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">Bấm thẳng ô để sửa như Excel hoặc bấm <strong>AI</strong> trên dòng để tính tự động.</p>
           </div>
           <div class="flex gap-1.5">
             <button type="button" id="addBlankRowBtn" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">+ Dòng</button>
@@ -294,14 +320,15 @@
           <table class="w-full text-left excel-grid">
             <thead class="bg-slate-100 text-[10px] font-semibold text-slate-600 uppercase border-b border-slate-200">
               <tr>
-                <th class="px-2 py-2 min-w-[140px]">Tên món</th>
+                <th class="px-2 py-2 min-w-[135px]">Tên món</th>
+                <th class="px-1.5 py-2 min-w-[68px] text-center">Đơn vị</th>
                 <th class="px-1.5 py-2 w-14 text-right">Kcal</th>
                 <th class="px-1.5 py-2 w-12 text-right text-blue-700">Đạm</th>
                 <th class="px-1.5 py-2 w-12 text-right text-amber-700">Carb</th>
                 <th class="px-1.5 py-2 w-12 text-right text-rose-700">Mỡ</th>
                 <th class="px-1.5 py-2 w-12 text-right text-teal-700">Xơ</th>
                 <th class="px-1.5 py-2 w-12 text-right text-violet-700">Đường</th>
-                <th class="px-1.5 py-2 w-10 text-center"></th>
+                <th class="px-1.5 py-2 w-16 text-center">Thao tác</th>
               </tr>
             </thead>
             <tbody id="foodTableBody" class="divide-y divide-slate-100"></tbody>
@@ -474,10 +501,18 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
+    const TRASH_ICON = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14zM10 11v6M14 11v6"/></svg>';
+
+    function isPer100Unit(unit) {
+      const u = String(unit || '100g').trim().toLowerCase();
+      return u === '100g' || u === '100ml' || u === 'g' || u === 'ml';
+    }
+
     function normalizeFood(f) {
       return {
         id: f.id || `f_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
         name: f.name || 'Món mới',
+        unit: String(f.unit || '100g').trim() || '100g',
         cal: Number(f.cal) || 0,
         pro: Number(f.pro) || 0,
         carb: Number(f.carb) || 0,
@@ -692,14 +727,15 @@
     }
 
     function createLogItem(meal, food, grams) {
-      const g = Math.max(1, Number(grams) || 100);
-      const factor = g / 100;
+      const g = Math.max(0.1, Number(grams) || (isPer100Unit(food.unit) ? 100 : 1));
+      const factor = isPer100Unit(food.unit) ? (g / 100) : g;
       const entry = {
         uid: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         date: currentDate,
         meal,
         foodId: food.id,
         name: food.name,
+        unit: food.unit || '100g',
         grams: g,
         cal: round1((food.cal || 0) * factor),
         pro: round1((food.pro || 0) * factor),
@@ -717,7 +753,7 @@
       const select = document.getElementById('foodSelect');
       const prev = select.value;
       select.innerHTML = state.foods
-        .map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)} (${f.cal} kcal)</option>`)
+        .map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)} (${f.cal} kcal/${escapeHtml(f.unit || '100g')})</option>`)
         .join('');
       if (state.foods.some(f => f.id === prev)) select.value = prev;
       updatePreviewBadge();
@@ -728,7 +764,7 @@
       const grams = Math.max(0, Number(document.getElementById('gramInput').value) || 0);
       const badge = document.getElementById('previewBadge');
       if (!food) { badge.textContent = '0 kcal · 0g P'; return; }
-      const factor = grams / 100;
+      const factor = isPer100Unit(food.unit) ? (grams / 100) : grams;
       badge.textContent = `${Math.round(food.cal * factor)} kcal · ${round1(food.pro * factor)}g P`;
     }
 
@@ -779,13 +815,13 @@
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">${escapeHtml(e.meal)}</span>
               <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(e.name)}</span>
-              <span class="text-[11px] text-slate-500">${e.grams}g</span>
+              <span class="text-[11px] text-slate-500">${e.grams}${isPer100Unit(e.unit) ? 'g' : ' × ' + escapeHtml(e.unit || '')}</span>
             </div>
             <div class="text-[11px] text-slate-500 mt-1 tabular-nums">
               <strong class="text-emerald-600">${Math.round(e.cal)} kcal</strong> · P ${round1(e.pro)} · C ${round1(e.carb)} · F ${round1(e.fat)} · Xơ ${round1(e.fiber || 0)} · Đg ${round1(e.sugar || 0)}
             </div>
           </div>
-          <button data-del-entry="${escapeHtml(e.uid)}" class="shrink-0 w-7 h-7 flex items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 text-xs">✕</button>
+          <button data-del-entry="${escapeHtml(e.uid)}" title="Xoá món" aria-label="Xoá món" class="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">${TRASH_ICON}</button>
         </div>
       `).join('');
 
@@ -805,24 +841,71 @@
       });
     }
 
+    async function callAiEstimateFood(foodName, unit) {
+      const apiKey = getSavedApiKey();
+      if (!apiKey) {
+        showToast('Hãy dán Gemini API Key ở tab Cài đặt trước');
+        return null;
+      }
+      const prompt = `Ước lượng giá trị dinh dưỡng trung bình cho thực phẩm: "${foodName}" với đúng đơn vị "${unit}".
+Chỉ trả về JSON hợp lệ dạng object:
+{"cal": số_kcal, "pro": gram_đạm, "carb": gram_carb, "fat": gram_béo, "fiber": gram_xơ, "sugar": gram_đường}`;
+      const modelsToTry = Array.from(new Set([getSavedModel(), 'gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']));
+      let lastErr = '';
+      for (const m of modelsToTry) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        if (res.ok) {
+          saveModel(m);
+          const data = await res.json();
+          const raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}').trim();
+          const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+          const obj = JSON.parse(cleaned);
+          return {
+            cal: Math.max(0, round1(obj.cal)),
+            pro: Math.max(0, round1(obj.pro)),
+            carb: Math.max(0, round1(obj.carb)),
+            fat: Math.max(0, round1(obj.fat)),
+            fiber: Math.max(0, round1(obj.fiber)),
+            sugar: Math.max(0, round1(obj.sugar))
+          };
+        }
+        lastErr = `HTTP ${res.status}`;
+        if (res.status === 400 || res.status === 401 || res.status === 403) break;
+      }
+      throw new Error(lastErr || 'Không gọi được AI');
+    }
+
     function renderFoodTable() {
       const q = document.getElementById('foodSearch').value.trim().toLowerCase();
       const tbody = document.getElementById('foodTableBody');
       const filtered = state.foods.filter(f => f.name.toLowerCase().includes(q));
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="px-3 py-6 text-center text-xs text-slate-500">Không tìm thấy món.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="px-3 py-6 text-center text-xs text-slate-500">Không tìm thấy món.</td></tr>`;
         return;
       }
       tbody.innerHTML = filtered.map(f => `
         <tr class="hover:bg-slate-50">
           <td class="px-1 py-1"><input type="text" class="excel-cell font-medium" data-food-id="${escapeHtml(f.id)}" data-field="name" value="${escapeHtml(f.name)}" /></td>
+          <td class="px-0.5 py-1"><input type="text" list="unitSuggestions" class="excel-cell text-center text-slate-600" data-food-id="${escapeHtml(f.id)}" data-field="unit" value="${escapeHtml(f.unit || '100g')}" /></td>
           <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums" data-food-id="${escapeHtml(f.id)}" data-field="cal" value="${f.cal}" /></td>
           <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-blue-700" data-food-id="${escapeHtml(f.id)}" data-field="pro" value="${f.pro}" /></td>
           <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-amber-700" data-food-id="${escapeHtml(f.id)}" data-field="carb" value="${f.carb}" /></td>
           <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-rose-700" data-food-id="${escapeHtml(f.id)}" data-field="fat" value="${f.fat}" /></td>
           <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-teal-700" data-food-id="${escapeHtml(f.id)}" data-field="fiber" value="${f.fiber || 0}" /></td>
           <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-violet-700" data-food-id="${escapeHtml(f.id)}" data-field="sugar" value="${f.sugar || 0}" /></td>
-          <td class="px-1 py-1 text-center"><button type="button" data-del-food="${escapeHtml(f.id)}" class="text-rose-600 text-xs px-1.5 py-1">✕</button></td>
+          <td class="px-1 py-1 text-center">
+            <div class="flex items-center justify-center gap-0.5">
+              <button type="button" data-ai-calc="${escapeHtml(f.id)}" title="AI tự tính theo đơn vị" class="px-1.5 py-1 rounded text-[10px] font-bold bg-sky-50 text-sky-700 hover:bg-sky-100 transition">AI</button>
+              <button type="button" data-del-food="${escapeHtml(f.id)}" title="Xoá dòng" aria-label="Xoá dòng" class="w-7 h-7 flex items-center justify-center rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">${TRASH_ICON}</button>
+            </div>
+          </td>
         </tr>
       `).join('');
 
@@ -832,11 +915,36 @@
           const field = inp.getAttribute('data-field');
           if (!item) return;
           if (field === 'name') item.name = inp.value.trim() || item.name;
+          else if (field === 'unit') item.unit = inp.value.trim() || '100g';
           else item[field] = Math.max(0, round1(inp.value));
           saveState();
           renderFoodSelect();
           renderManualPickList();
           showToast('Đã lưu vào bảng');
+        });
+      });
+
+      tbody.querySelectorAll('[data-ai-calc]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-ai-calc');
+          const item = state.foods.find(x => x.id === id);
+          if (!item) return;
+          btn.disabled = true;
+          btn.textContent = '...';
+          try {
+            const est = await callAiEstimateFood(item.name, item.unit || '100g');
+            if (est) {
+              Object.assign(item, est);
+              saveState();
+              renderFoodSelect(); renderFoodTable(); renderManualPickList();
+              showToast(`AI đã tính xong cho ${item.name} (${item.unit})`);
+            }
+          } catch (err) {
+            showToast('Lỗi AI: ' + (err.message || 'Thử lại'));
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'AI';
+          }
         });
       });
 
@@ -1412,8 +1520,31 @@ Chỉ trả về JSON mảng hợp lệ:
     });
 
     document.getElementById('foodSearch').addEventListener('input', renderFoodTable);
+    document.getElementById('aiAddFoodForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('aiFoodNameInput').value.trim();
+      const unit = document.getElementById('aiFoodUnitInput').value.trim() || '100g';
+      if (!name) { showToast('Hãy nhập tên món cần tính'); return; }
+      const btn = document.getElementById('aiAddFoodBtn');
+      btn.disabled = true; btn.textContent = 'Đang tính...';
+      try {
+        const est = await callAiEstimateFood(name, unit);
+        if (est) {
+          state.foods.unshift(normalizeFood({ id: `ai_tbl_${Date.now()}`, name, unit, ...est }));
+          saveState();
+          document.getElementById('aiFoodNameInput').value = '';
+          renderFoodSelect(); renderFoodTable(); renderManualPickList();
+          showToast(`Đã thêm "${name}" (${est.cal} kcal / ${unit})`);
+        }
+      } catch (err) {
+        showToast('Lỗi AI: ' + (err.message || 'Kiểm tra API Key'));
+      } finally {
+        btn.disabled = false; btn.textContent = 'AI tính';
+      }
+    });
+
     document.getElementById('addBlankRowBtn').addEventListener('click', () => {
-      state.foods.push(normalizeFood({ id: `custom_${Date.now()}`, name: 'Món mới', cal: 100, pro: 10, carb: 0, fat: 0, fiber: 0, sugar: 0 }));
+      state.foods.push(normalizeFood({ id: `custom_${Date.now()}`, name: 'Món mới', unit: '100g', cal: 100, pro: 10, carb: 0, fat: 0, fiber: 0, sugar: 0 }));
       saveState(); renderFoodSelect(); renderFoodTable(); renderManualPickList();
       showToast('Đã thêm dòng mới');
     });
