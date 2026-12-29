@@ -645,18 +645,32 @@
 
     async function postToSheet(bodyObj) {
       if (!sheetCfg.url) return false;
+      const status = document.getElementById('sheetSyncStatus');
+      const token = sheetCfg.token || '';
+      const action = bodyObj.action || '';
+      // Dùng GET kèm payload cho các thao tác nhỏ để tránh lỗi 302/CORS khi POST trên iPhone Safari
+      const payloadStr = JSON.stringify(bodyObj);
+      const canUseGet = action !== 'syncFoods' && payloadStr.length < 1800;
       try {
-        const res = await fetch(sheetCfg.url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ ...bodyObj, token: sheetCfg.token || '' })
-        });
+        let res;
+        if (canUseGet) {
+          const sep = sheetCfg.url.includes('?') ? '&' : '?';
+          const url = `${sheetCfg.url}${sep}token=${encodeURIComponent(token)}&action=${encodeURIComponent(action)}&payload=${encodeURIComponent(payloadStr)}`;
+          res = await fetch(url);
+        } else {
+          res = await fetch(sheetCfg.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ ...bodyObj, token })
+          });
+        }
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Sheets trả về lỗi');
         updateSyncBadge('Đã kết nối', true);
         return true;
       } catch (err) {
         updateSyncBadge('Lỗi đồng bộ', false);
+        if (status) status.textContent = 'Lỗi đẩy lên Sheets: ' + (err.message || 'Kiểm tra bản triển khai Code.gs');
         return false;
       }
     }
