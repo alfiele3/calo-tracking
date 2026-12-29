@@ -1,6 +1,6 @@
 {
-  "name": "Theo dõi Calo & Macro",
-  "short_name": "Calo & Macro",
+  "name": "MacroTrack",
+  "short_name": "MacroTrack",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f1f5f9",

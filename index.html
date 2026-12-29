@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#f1f5f9" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Calo & Macro" />
+  <meta name="apple-mobile-web-app-title" content="MacroTrack" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="manifest" href="manifest.json" />
-  <title>Theo dõi Calo & Macro</title>
+  <title>MacroTrack</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -66,17 +66,15 @@
   <div class="max-w-md mx-auto px-4 pt-4 pb-28">
     <!-- Top Header -->
     <header class="flex items-center justify-between gap-2 mb-4">
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-lg font-bold tracking-tight text-slate-900">Dinh dưỡng</h1>
-          <button type="button" id="syncBadgeBtn" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 transition">Lưu máy</button>
-        </div>
-        <p class="text-[11px] text-slate-500">Nhật ký calo &amp; macro hằng ngày</p>
+      <div class="flex items-center gap-2 min-w-0">
+        <h1 class="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap">MacroTrack</h1>
+        <button type="button" id="syncBadgeBtn" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 transition whitespace-nowrap">Lưu máy</button>
       </div>
-      <div class="flex items-center gap-1 bg-white border border-slate-200 shadow-sm rounded-xl p-1">
-        <button id="prevDayBtn" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 text-sm" aria-label="Ngày trước">&lsaquo;</button>
-        <input id="datePicker" type="date" class="bg-transparent text-xs font-medium text-slate-900 px-1 focus:outline-none w-[112px]" />
-        <button id="nextDayBtn" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 text-sm" aria-label="Ngày sau">&rsaquo;</button>
+      <div class="flex items-center gap-0.5 bg-white border border-slate-200 shadow-sm rounded-xl p-1 shrink-0">
+        <button id="prevDayBtn" class="w-6 h-7 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 text-sm" aria-label="Ngày trước">&lsaquo;</button>
+        <span id="weekdayBadge" class="text-[11px] font-bold text-sky-700 pl-0.5 pr-0.5 whitespace-nowrap"></span>
+        <input id="datePicker" type="date" class="bg-transparent text-xs font-medium text-slate-900 px-0.5 focus:outline-none w-[108px]" />
+        <button id="nextDayBtn" class="w-6 h-7 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 text-sm" aria-label="Ngày sau">&rsaquo;</button>
       </div>
     </header>
 
@@ -99,60 +97,66 @@
               <circle id="calRingCircle" cx="60" cy="60" r="50" fill="none" stroke-width="10" stroke="#10b981" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" class="transition-all duration-500" />
             </svg>
             <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span id="calRemainHero" class="text-2xl font-extrabold text-slate-900 leading-none">2200</span>
-              <span id="calRemainHeroLbl" class="text-[10px] text-slate-500 mt-1">kcal còn lại</span>
+              <span id="calRemainHero" class="text-[26px] font-extrabold text-slate-900 leading-none">2200</span>
+              <span id="calRemainHeroLbl" class="text-[11px] font-medium text-slate-500 mt-1">kcal còn lại</span>
             </div>
           </div>
           <!-- Right stats -->
           <div class="flex-1 space-y-2.5 min-w-0">
             <div>
-              <div class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Đã nạp</div>
-              <div class="text-lg font-bold text-slate-900 tabular-nums"><span id="calTotal">0</span> <span class="text-xs font-normal text-slate-500">/ <span id="calGoalLbl">2200</span> kcal</span></div>
+              <div class="text-xs uppercase tracking-wider text-slate-600 font-bold">Đã nạp</div>
+              <div class="text-xl font-extrabold text-slate-900 tabular-nums leading-tight"><span id="calTotal">0</span> <span class="text-sm font-medium text-slate-500">/ <span id="calGoalLbl">2200</span> kcal</span></div>
             </div>
-            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+            <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-100">
               <div>
-                <div class="text-[10px] text-slate-500">Hoàn thành</div>
-                <div id="calPct" class="text-sm font-bold text-emerald-600 tabular-nums">0%</div>
+                <div class="text-[11px] font-medium text-slate-500">Hoàn thành</div>
+                <div id="calPct" class="text-base font-bold text-emerald-600 tabular-nums">0%</div>
               </div>
               <div>
-                <div class="text-[10px] text-slate-500">Số món</div>
-                <div id="heroCount" class="text-sm font-bold text-sky-600 tabular-nums">0</div>
+                <div class="text-[11px] font-medium text-slate-500">Số món</div>
+                <div id="heroCount" class="text-base font-bold text-sky-600 tabular-nums">0</div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Compact 5-nutrient strip -->
-        <div class="grid grid-cols-5 gap-1.5 mt-4 pt-3 border-t border-slate-100 text-center">
+        <!-- 6-nutrient strip (3 x 2 clean grid) -->
+        <div class="grid grid-cols-3 gap-x-3 gap-y-2.5 mt-4 pt-3 border-t border-slate-100 text-center">
           <div>
-            <div class="text-[10px] text-blue-600 font-semibold">Đạm</div>
+            <div class="text-[10px] text-violet-600 font-semibold">Protein</div>
             <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5"><span id="proTotal">0</span>g</div>
-            <div class="h-1 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="proBar" class="h-full bg-blue-500 rounded-full" style="width:0%"></div></div>
+            <div class="h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="proBar" class="h-full bg-violet-500 rounded-full" style="width:0%"></div></div>
             <div id="proMiniGoal" class="text-[9px] text-slate-500 mt-0.5">/160g</div>
           </div>
           <div>
-            <div class="text-[10px] text-amber-600 font-semibold">Carb</div>
+            <div class="text-[10px] text-cyan-600 font-semibold">Carb</div>
             <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5"><span id="carbTotal">0</span>g</div>
-            <div class="h-1 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="carbBar" class="h-full bg-amber-400 rounded-full" style="width:0%"></div></div>
+            <div class="h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="carbBar" class="h-full bg-cyan-500 rounded-full" style="width:0%"></div></div>
             <div id="carbMiniGoal" class="text-[9px] text-slate-500 mt-0.5">/220g</div>
           </div>
           <div>
-            <div class="text-[10px] text-rose-600 font-semibold">Mỡ</div>
+            <div class="text-[10px] text-orange-600 font-semibold">Fat</div>
             <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5"><span id="fatTotal">0</span>g</div>
-            <div class="h-1 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="fatBar" class="h-full bg-rose-500 rounded-full" style="width:0%"></div></div>
+            <div class="h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="fatBar" class="h-full bg-orange-500 rounded-full" style="width:0%"></div></div>
             <div id="fatMiniGoal" class="text-[9px] text-slate-500 mt-0.5">/70g</div>
           </div>
           <div>
-            <div class="text-[10px] text-teal-600 font-semibold">Xơ</div>
+            <div class="text-[10px] text-teal-600 font-semibold">Fiber</div>
             <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5"><span id="fiberTotal">0</span>g</div>
-            <div class="h-1 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="fiberBar" class="h-full bg-teal-400 rounded-full" style="width:0%"></div></div>
+            <div class="h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="fiberBar" class="h-full bg-teal-500 rounded-full" style="width:0%"></div></div>
             <div id="fiberMiniGoal" class="text-[9px] text-slate-500 mt-0.5">/28g</div>
           </div>
           <div>
-            <div class="text-[10px] text-violet-600 font-semibold">Đường</div>
-            <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5"><span id="sugarTotal">0</span>g</div>
-            <div class="h-1 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="sugarBar" class="h-full bg-violet-400 rounded-full" style="width:0%"></div></div>
-            <div id="sugarMiniGoal" class="text-[9px] text-slate-500 mt-0.5">/50g</div>
+            <div class="text-[10px] text-pink-600 font-semibold">Added Sugar</div>
+            <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5"><span id="addedSugarTotal">0</span>g</div>
+            <div class="h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="addedSugarBar" class="h-full bg-pink-500 rounded-full" style="width:0%"></div></div>
+            <div id="addedSugarMiniGoal" class="text-[9px] text-slate-500 mt-0.5">/25g</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-rose-600 font-semibold">Sat Fat</div>
+            <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5"><span id="satFatTotal">0</span>g</div>
+            <div class="h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="satFatBar" class="h-full bg-rose-500 rounded-full" style="width:0%"></div></div>
+            <div id="satFatMiniGoal" class="text-[9px] text-slate-500 mt-0.5">/20g</div>
           </div>
         </div>
       </div>
@@ -203,47 +207,92 @@
         </form>
       </div>
 
-      <!-- Meal History List -->
-      <div class="garmin-card overflow-hidden">
-        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Nhật ký ngày <span id="entryCount" class="font-normal text-slate-500">(0)</span></h2>
-          <div class="flex items-center gap-1.5">
-            <button id="exportCsvBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium">CSV</button>
-            <button id="clearDayBtn" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-medium">Xoá ngày</button>
-          </div>
+      <!-- Meal History List (Grouped by meal) -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Bữa ăn hàng ngày <span id="entryCount" class="font-normal text-slate-500">(0)</span></h2>
+          <button id="clearDayBtn" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-medium">Xoá ngày</button>
         </div>
-        <div id="entriesContainer" class="divide-y divide-slate-100"></div>
+        <div id="entriesContainer" class="space-y-2.5"></div>
       </div>
     </section>
 
-    <!-- TAB 2: THỐNG KÊ (Adequacy chart: Đủ / Thiếu / Thừa + 7-day trends) -->
+    <!-- TAB 2: THỐNG KÊ (Garmin Connect style: 1 ngày / 7 ngày / 1 tháng / 1 năm) -->
     <section id="tab-trends" class="hidden space-y-3.5">
-      <!-- Adequacy Chart Card -->
-      <div class="garmin-card p-4 space-y-3">
-        <div>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Mức đáp ứng hôm nay (Đủ / Thiếu / Thừa)</h2>
-          <p class="text-[11px] text-slate-500 mt-0.5">So sánh % lượng nạp hôm nay với mục tiêu từng chất (vạch 100% là đủ).</p>
+      <!-- Period Segmented Control + Range Nav -->
+      <div class="garmin-card p-2.5 space-y-2">
+        <div id="trendRangeTabs" class="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+          <button type="button" data-range="1d" class="range-tab py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition">1 ngày</button>
+          <button type="button" data-range="7d" class="range-tab py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">7 ngày</button>
+          <button type="button" data-range="30d" class="range-tab py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition">1 tháng</button>
+          <button type="button" data-range="1y" class="range-tab py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition">1 năm</button>
         </div>
-        <div class="relative h-56">
+        <div class="flex items-center justify-between px-1">
+          <button type="button" id="rangePrevBtn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 font-bold">&lsaquo;</button>
+          <span id="rangeLabelText" class="text-sm font-bold text-slate-900 tabular-nums">--</span>
+          <button type="button" id="rangeNextBtn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 font-bold">&rsaquo;</button>
+        </div>
+      </div>
+
+      <!-- 1-DAY VIEW: Adequacy Chart + Status Cards -->
+      <div id="adequacyCard" class="hidden garmin-card p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Mức đáp ứng hôm nay</h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">So sánh % lượng nạp với mục tiêu từng chất (vạch 100% là đủ).</p>
+        </div>
+        <div class="relative h-64">
           <canvas id="adequacyChart"></canvas>
         </div>
         <div id="nutrientStatusCards" class="space-y-2 pt-1"></div>
       </div>
 
-      <!-- 7-Day Calorie Trend -->
-      <div class="garmin-card p-4">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3">Calo 7 ngày gần nhất</h2>
-        <div class="relative h-52">
-          <canvas id="calorieChart"></canvas>
+      <!-- MULTI-DAY VIEW: Dinh dưỡng hàng ngày (Garmin stacked bar + Đa lượng/Chất khác + Pills + Averages) -->
+      <div id="dailyNutritionCard" class="garmin-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">Dinh dưỡng hàng ngày</h2>
+          <span id="selectedMacroGoalHint" class="text-[11px] font-semibold text-slate-500"></span>
         </div>
-      </div>
-
-      <!-- 7-Day Macro Trend -->
-      <div class="garmin-card p-4">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3">Macro 7 ngày (Đạm / Carb / Mỡ / Xơ / Đường)</h2>
+        <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl" id="macroGroupTabs">
+          <button type="button" data-group="macros" class="macro-group-tab py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">Đa lượng</button>
+          <button type="button" data-group="others" class="macro-group-tab py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition">Chất khác</button>
+        </div>
         <div class="relative h-56">
           <canvas id="macroChart"></canvas>
         </div>
+        <div id="macroFilterPills" class="flex gap-1.5 overflow-x-auto pb-0.5"></div>
+        <div id="dailyAveragesList" class="divide-y divide-slate-100 pt-1"></div>
+      </div>
+
+      <!-- Calories Average Chart Card -->
+      <div id="calorieCard" class="garmin-card p-4 space-y-2.5">
+        <h2 id="calorieCardTitle" class="text-base font-bold text-slate-900">Lượng calo trung bình hàng ngày</h2>
+        <div class="relative h-52">
+          <canvas id="calorieChart"></canvas>
+        </div>
+        <div id="calorieAvgFooter" class="pt-2 border-t border-slate-100"></div>
+      </div>
+
+      <!-- Meal Breakdown Table (Phân tích bữa ăn) -->
+      <div class="garmin-card overflow-hidden">
+        <div class="px-4 pt-4 pb-2">
+          <h2 class="text-base font-bold text-slate-900">Phân tích bữa ăn</h2>
+        </div>
+        <table class="w-full text-left">
+          <thead class="bg-slate-50 text-[11px] font-semibold text-slate-600 border-y border-slate-100">
+            <tr>
+              <th class="px-4 py-2.5">Bữa ăn</th>
+              <th class="px-3 py-2.5 text-right" id="mealBreakdownColLbl">Calo TB / ngày</th>
+              <th class="px-4 py-2.5 text-right">Tỷ lệ %</th>
+            </tr>
+          </thead>
+          <tbody id="mealBreakdownBody" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+
+      <!-- Daily Breakdown List (Phân tích hàng ngày with SVG progress rings) -->
+      <div id="dailyBreakdownCard" class="space-y-2">
+        <h2 class="text-base font-bold text-slate-900 px-1">Phân tích hàng ngày</h2>
+        <div id="dailyBreakdownList" class="space-y-2"></div>
       </div>
     </section>
 
@@ -337,9 +386,8 @@
             <p class="text-[11px] text-slate-500 mt-0.5">Bấm thẳng ô để sửa như Excel hoặc bấm <strong>AI</strong> trên dòng để tính tự động.</p>
           </div>
           <div class="flex gap-1.5">
-            <button type="button" id="addBlankRowBtn" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">+ Dòng</button>
-            <button type="button" id="syncFoodsBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Đẩy Sheets</button>
-            <button type="button" id="exportFoodsCsvBtn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">CSV</button>
+            <button type="button" id="addBlankRowBtn" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">Thêm món</button>
+            <button type="button" id="syncFoodsBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Đồng bộ</button>
           </div>
         </div>
         <input id="foodSearch" type="text" placeholder="Tìm món ăn..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-sky-400" />
@@ -350,11 +398,12 @@
                 <th class="px-2 py-2 min-w-[155px]">Tên món</th>
                 <th class="px-1.5 py-2 min-w-[92px] text-center">Đơn vị</th>
                 <th class="px-1.5 py-2 min-w-[58px] text-right">Kcal</th>
-                <th class="px-1.5 py-2 min-w-[54px] text-right text-blue-700">Đạm</th>
+                <th class="px-1.5 py-2 min-w-[54px] text-right text-blue-700">Protein</th>
                 <th class="px-1.5 py-2 min-w-[54px] text-right text-amber-700">Carb</th>
-                <th class="px-1.5 py-2 min-w-[54px] text-right text-rose-700">Mỡ</th>
-                <th class="px-1.5 py-2 min-w-[54px] text-right text-teal-700">Xơ</th>
-                <th class="px-1.5 py-2 min-w-[54px] text-right text-violet-700">Đường</th>
+                <th class="px-1.5 py-2 min-w-[54px] text-right text-rose-700">Fat</th>
+                <th class="px-1.5 py-2 min-w-[54px] text-right text-teal-700">Fiber</th>
+                <th class="px-1.5 py-2 min-w-[66px] text-right text-pink-700">Add Sugar</th>
+                <th class="px-1.5 py-2 min-w-[58px] text-right text-orange-700">Sat Fat</th>
                 <th class="px-1.5 py-2 min-w-[70px] text-center">Thao tác</th>
               </tr>
             </thead>
@@ -362,17 +411,7 @@
           </table>
         </div>
 
-        <details class="bg-slate-50 border border-slate-200 rounded-xl p-3">
-          <summary class="text-xs font-semibold text-slate-700 cursor-pointer select-none">Dán hàng loạt từ Excel / Sheets</summary>
-          <div class="mt-2 space-y-2">
-            <p class="text-[11px] text-slate-500">Thứ tự cột: <strong>Tên | Calo | Đạm | Carb | Mỡ | Xơ | Đường</strong> (2 cột cuối tuỳ chọn):</p>
-            <textarea id="bulkPasteInput" rows="3" placeholder="Sữa đạm cao TH&#9;68&#9;8&#9;4.5&#9;1.5&#9;0&#9;4.5" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-mono text-slate-900 focus:outline-none focus:border-sky-400"></textarea>
-            <div class="flex items-center justify-between gap-2">
-              <button type="button" id="importBulkBtn" class="px-3.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">Nhập vào bảng</button>
-              <button type="button" id="resetDefaultFoodsBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-medium">Khôi phục mặc định</button>
-            </div>
-          </div>
-        </details>
+
       </div>
     </section>
 
@@ -391,7 +430,7 @@
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
-              <label class="block text-[11px] text-blue-600 mb-1">Đạm (g)</label>
+              <label class="block text-[11px] text-blue-600 mb-1">Protein (g)</label>
               <input id="goalProInput" type="number" min="0" step="1" required class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900" />
             </div>
             <div>
@@ -399,18 +438,22 @@
               <input id="goalCarbInput" type="number" min="0" step="1" required class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900" />
             </div>
             <div>
-              <label class="block text-[11px] text-rose-600 mb-1">Mỡ (g)</label>
+              <label class="block text-[11px] text-rose-600 mb-1">Fat (g)</label>
               <input id="goalFatInput" type="number" min="0" step="1" required class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900" />
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-3 gap-2">
             <div>
-              <label class="block text-[11px] text-teal-600 mb-1">Chất xơ mục tiêu (g)</label>
+              <label class="block text-[11px] text-teal-600 mb-1">Fiber (g)</label>
               <input id="goalFiberInput" type="number" min="0" step="1" required class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900" />
             </div>
             <div>
-              <label class="block text-[11px] text-violet-600 mb-1">Đường tối đa (g)</label>
-              <input id="goalSugarInput" type="number" min="0" step="1" required class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900" />
+              <label class="block text-[11px] text-pink-600 mb-1">Added Sugar (g)</label>
+              <input id="goalAddedSugarInput" type="number" min="0" step="1" required class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-rose-600 mb-1">Sat Fat (g)</label>
+              <input id="goalSatFatInput" type="number" min="0" step="1" required class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900" />
             </div>
           </div>
           <div class="flex items-center justify-between pt-1">
@@ -436,11 +479,11 @@
       <!-- Google Sheets Sync -->
       <div class="garmin-card p-4 space-y-2.5">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Đồng bộ Google Sheets</h2>
-        <p class="text-[11px] text-slate-500">Dán link Web App từ <code>Code.gs</code>. Bấm <b>Lưu &amp; Đẩy lên Sheets</b> để ghi toàn bộ dữ liệu từ app sang Google Sheets (cập nhật bảng &amp; biểu đồ).</p>
+        <p class="text-[11px] text-slate-500">Dán link Web App từ <code>Code.gs</code>. Bấm <b>Lưu &amp; Đồng bộ</b> để đồng bộ toàn bộ dữ liệu từ app sang Google Sheets (cập nhật bảng &amp; biểu đồ).</p>
         <input id="sheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900" />
         <input id="sheetTokenInput" type="password" placeholder="Mã PIN / Token (ví dụ: 123456)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900" />
         <div class="flex gap-2 pt-1">
-          <button type="button" id="saveAndPullSheetBtn" class="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Lưu &amp; Đẩy lên Sheets</button>
+          <button type="button" id="saveAndPullSheetBtn" class="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Lưu &amp; Đồng bộ</button>
           <button type="button" id="pullOnlySheetBtn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Tải về</button>
           <button type="button" id="disconnectSheetBtn" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium">Ngắt</button>
         </div>
@@ -530,7 +573,7 @@
             <input id="editEntryCal" type="number" min="0" step="1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
           </div>
           <div>
-            <label class="block text-[10px] font-semibold text-blue-600 mb-1">Đạm (g)</label>
+            <label class="block text-[10px] font-semibold text-blue-600 mb-1">Protein (g)</label>
             <input id="editEntryPro" type="number" min="0" step="0.1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
           </div>
           <div>
@@ -538,16 +581,20 @@
             <input id="editEntryCarb" type="number" min="0" step="0.1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
           </div>
           <div>
-            <label class="block text-[10px] font-semibold text-rose-600 mb-1">Mỡ (g)</label>
+            <label class="block text-[10px] font-semibold text-rose-600 mb-1">Fat (g)</label>
             <input id="editEntryFat" type="number" min="0" step="0.1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
           </div>
           <div>
-            <label class="block text-[10px] font-semibold text-teal-600 mb-1">Chất xơ (g)</label>
+            <label class="block text-[10px] font-semibold text-teal-600 mb-1">Fiber (g)</label>
             <input id="editEntryFiber" type="number" min="0" step="0.1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
           </div>
           <div>
-            <label class="block text-[10px] font-semibold text-violet-600 mb-1">Đường (g)</label>
-            <input id="editEntrySugar" type="number" min="0" step="0.1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+            <label class="block text-[10px] font-semibold text-pink-600 mb-1">Added Sugar (g)</label>
+            <input id="editEntryAddedSugar" type="number" min="0" step="0.1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-orange-600 mb-1">Sat Fat (g)</label>
+            <input id="editEntrySatFat" type="number" min="0" step="0.1" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
           </div>
         </div>
         <p class="text-[10px] text-slate-400">Đổi số lượng sẽ tự động tính lại Calo/Macro theo tỷ lệ ban đầu; bạn vẫn có thể chỉnh tay bất kỳ ô nào.</p>
@@ -566,7 +613,7 @@
     const API_MODEL_STORAGE = 'gym_calo_gemini_model_v1';
     const SHEET_CFG_STORAGE = 'gym_calo_sheet_cfg_v1';
 
-    const DEFAULT_GOALS = { cal: 2200, pro: 160, carb: 220, fat: 70, fiber: 28, sugar: 50 };
+    const DEFAULT_GOALS = { cal: 2200, pro: 160, carb: 220, fat: 70, fiber: 28, sugar: 50, addedSugar: 25, satFat: 20 };
 
     const DEFAULT_FOODS = [
       { id: 'chicken_breast_cooked', name: 'Ức gà chín (bỏ da)', cal: 165, pro: 31, carb: 0, fat: 3.6, fiber: 0, sugar: 0 },
@@ -627,7 +674,9 @@
         carb: Number(f.carb) || 0,
         fat: Number(f.fat) || 0,
         fiber: Number(f.fiber) || 0,
-        sugar: Number(f.sugar) || 0
+        sugar: Number(f.sugar) || 0,
+        addedSugar: Number(f.addedSugar) || 0,
+        satFat: Number(f.satFat) || 0
       };
     }
 
@@ -753,6 +802,8 @@
             fat: Number(e.fat) || 0,
             fiber: Number(e.fiber) || 0,
             sugar: Number(e.sugar) || 0,
+            addedSugar: Number(e.addedSugar) || 0,
+            satFat: Number(e.satFat) || 0,
             isAi: !!e.isAi,
             direct: true
           });
@@ -902,7 +953,7 @@
         }
         saveState();
         renderAll();
-        updateSyncBadge('Đã kết nối', true);
+        updateSyncBadge('Đã đồng bộ', true);
         if (status) {
           status.textContent = 'Đã tải & gộp từ Sheets lúc ' + new Date().toLocaleTimeString('vi-VN') + ' (giữ nguyên dữ liệu đã nhập trên máy).';
         }
@@ -939,7 +990,7 @@
         }
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Sheets trả về lỗi');
-        updateSyncBadge('Đã kết nối', true);
+        updateSyncBadge('Đã đồng bộ', true);
         return true;
       } catch (err) {
         updateSyncBadge('Lỗi đồng bộ', false);
@@ -960,8 +1011,10 @@
         acc.fat += Number(item.fat) || 0;
         acc.fiber += Number(item.fiber) || 0;
         acc.sugar += Number(item.sugar) || 0;
+        acc.addedSugar += Number(item.addedSugar) || 0;
+        acc.satFat += Number(item.satFat) || 0;
         return acc;
-      }, { cal: 0, pro: 0, carb: 0, fat: 0, fiber: 0, sugar: 0 });
+      }, { cal: 0, pro: 0, carb: 0, fat: 0, fiber: 0, sugar: 0, addedSugar: 0, satFat: 0 });
     }
 
     function createLogItem(meal, food, grams) {
@@ -980,7 +1033,9 @@
         carb: round1((food.carb || 0) * factor),
         fat: round1((food.fat || 0) * factor),
         fiber: round1((food.fiber || 0) * factor),
-        sugar: round1((food.sugar || 0) * factor)
+        sugar: round1((food.sugar || 0) * factor),
+        addedSugar: round1((food.addedSugar || 0) * factor),
+        satFat: round1((food.satFat || 0) * factor)
       };
       if (!Array.isArray(state.logs[currentDate])) state.logs[currentDate] = [];
       state.logs[currentDate].push(entry);
@@ -1069,7 +1124,8 @@
       setMini(t.carb, g.carb, 'carbTotal', 'carbBar', 'carbMiniGoal');
       setMini(t.fat, g.fat, 'fatTotal', 'fatBar', 'fatMiniGoal');
       setMini(t.fiber, g.fiber, 'fiberTotal', 'fiberBar', 'fiberMiniGoal');
-      setMini(t.sugar, g.sugar, 'sugarTotal', 'sugarBar', 'sugarMiniGoal');
+      setMini(t.addedSugar, g.addedSugar || 25, 'addedSugarTotal', 'addedSugarBar', 'addedSugarMiniGoal');
+      setMini(t.satFat, g.satFat || 20, 'satFatTotal', 'satFatBar', 'satFatMiniGoal');
     }
 
     function renderEntries() {
@@ -1080,26 +1136,71 @@
         container.innerHTML = `<div class="px-4 py-8 text-center text-xs text-slate-500">Chưa có món nào ngày ${escapeHtml(currentDate)}. Thêm món ở trên hoặc bấm nút <strong>Chụp ảnh</strong> ở giữa thanh menu.</div>`;
         return;
       }
-      container.innerHTML = entries.map(e => `
-        <div class="px-4 py-3 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">${escapeHtml(e.meal)}</span>
-              <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(e.name)}</span>
-              <span class="text-[11px] text-slate-500">${e.grams}${isPer100Unit(e.unit) ? 'g' : ' × ' + escapeHtml(e.unit || '')}</span>
+      const mealOrder = ['Phụ', 'Tối', 'Chiều / Trước tập', 'Trưa', 'Sáng'];
+      const mealDisplayLabel = {
+        'Sáng': 'Bữa sáng',
+        'Trưa': 'Bữa trưa',
+        'Chiều / Trước tập': 'Chiều / Trước tập',
+        'Tối': 'Bữa tối',
+        'Phụ': 'Bữa phụ'
+      };
+      const mealBadgeColor = {
+        'Sáng': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Trưa': 'bg-sky-50 text-sky-700 border-sky-200',
+        'Chiều / Trước tập': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Tối': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        'Phụ': 'bg-slate-100 text-slate-700 border-slate-200'
+      };
+      const groups = {};
+      entries.forEach((e, idx) => {
+        const key = e.meal === 'Chiều' ? 'Chiều / Trước tập' : (e.meal || 'Phụ');
+        if (!groups[key]) groups[key] = [];
+        groups[key].push({ e, idx });
+      });
+
+      const presentKeys = Object.keys(groups).sort((a, b) => {
+        const ia = mealOrder.indexOf(a);
+        const ib = mealOrder.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      container.innerHTML = presentKeys.map(mealKey => {
+        const list = groups[mealKey].sort((a, b) => b.idx - a.idx).map(x => x.e);
+        const mealCal = Math.round(list.reduce((s, it) => s + (Number(it.cal) || 0), 0));
+        const badgeCls = mealBadgeColor[mealKey] || 'bg-slate-100 text-slate-700 border-slate-200';
+        const rowsHtml = list.map(e => `
+          <div class="px-4 py-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(e.name)}</span>
+                <span class="text-[11px] text-slate-500">${e.grams}${isPer100Unit(e.unit) ? 'g' : ' × ' + escapeHtml(e.unit || '')}</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1 tabular-nums">
+                <strong class="text-emerald-600">${Math.round(e.cal)} kcal</strong> · Protein ${round1(e.pro)} · Carb ${round1(e.carb)} · Fat ${round1(e.fat)} · Fiber ${round1(e.fiber || 0)} · AddSug ${round1(e.addedSugar || 0)} · SatFat ${round1(e.satFat || 0)}
+              </div>
             </div>
-            <div class="text-[11px] text-slate-500 mt-1 tabular-nums">
-              <strong class="text-emerald-600">${Math.round(e.cal)} kcal</strong> · P ${round1(e.pro)} · C ${round1(e.carb)} · F ${round1(e.fat)} · Xơ ${round1(e.fiber || 0)} · Đg ${round1(e.sugar || 0)}
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button data-edit-entry="${escapeHtml(e.uid)}" title="Sửa món" aria-label="Sửa món" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-sky-600 hover:bg-sky-50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              </button>
+              <button data-del-entry="${escapeHtml(e.uid)}" title="Xoá món" aria-label="Xoá món" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">${TRASH_ICON}</button>
             </div>
           </div>
-          <div class="flex items-center gap-0.5 shrink-0">
-            <button data-edit-entry="${escapeHtml(e.uid)}" title="Sửa món" aria-label="Sửa món" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-sky-600 hover:bg-sky-50 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-            </button>
-            <button data-del-entry="${escapeHtml(e.uid)}" title="Xoá món" aria-label="Xoá món" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">${TRASH_ICON}</button>
+        `).join('');
+
+        return `
+          <div class="garmin-card overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${badgeCls}">${escapeHtml(mealDisplayLabel[mealKey] || mealKey)}</span>
+                <span class="text-[11px] text-slate-500">${list.length} món</span>
+              </div>
+              <span class="text-xs font-bold text-slate-900 tabular-nums">${mealCal} kcal</span>
+            </div>
+            <div class="divide-y divide-slate-100">${rowsHtml}</div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
 
       container.querySelectorAll('[data-edit-entry]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1150,7 +1251,9 @@
         carb: Number(entry.carb) || 0,
         fat: Number(entry.fat) || 0,
         fiber: Number(entry.fiber) || 0,
-        sugar: Number(entry.sugar) || 0
+        sugar: Number(entry.sugar) || 0,
+        addedSugar: Number(entry.addedSugar) || 0,
+        satFat: Number(entry.satFat) || 0
       };
       document.getElementById('editEntryMeal').value = entry.meal || 'Phụ';
       document.getElementById('editEntryName').value = entry.name || '';
@@ -1164,7 +1267,9 @@
       document.getElementById('editEntryCarb').value = round1(editingEntryBase.carb);
       document.getElementById('editEntryFat').value = round1(editingEntryBase.fat);
       document.getElementById('editEntryFiber').value = round1(editingEntryBase.fiber);
-      document.getElementById('editEntrySugar').value = round1(editingEntryBase.sugar);
+      // plain sugar removed
+      document.getElementById('editEntryAddedSugar').value = round1(editingEntryBase.addedSugar);
+      document.getElementById('editEntrySatFat').value = round1(editingEntryBase.satFat);
       document.getElementById('editEntryModal').classList.remove('hidden');
     }
 
@@ -1182,7 +1287,7 @@
       }
       const prompt = `Ước lượng giá trị dinh dưỡng trung bình cho thực phẩm: "${foodName}" với đúng đơn vị "${unit}".
 Chỉ trả về JSON hợp lệ dạng object:
-{"cal": số_kcal, "pro": gram_đạm, "carb": gram_carb, "fat": gram_béo, "fiber": gram_xơ, "sugar": gram_đường}`;
+{"cal": số_kcal, "pro": gram_protein, "carb": gram_carb, "fat": gram_fat, "fiber": gram_fiber, "sugar": gram_total_sugar, "addedSugar": gram_added_sugar, "satFat": gram_saturated_fat}`;
       const modelsToTry = Array.from(new Set([getSavedModel(), 'gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']));
       let lastErr = '';
       for (const m of modelsToTry) {
@@ -1206,7 +1311,9 @@ Chỉ trả về JSON hợp lệ dạng object:
             carb: Math.max(0, round1(obj.carb)),
             fat: Math.max(0, round1(obj.fat)),
             fiber: Math.max(0, round1(obj.fiber)),
-            sugar: Math.max(0, round1(obj.sugar))
+            sugar: Math.max(0, round1(obj.sugar)),
+            addedSugar: Math.max(0, round1(obj.addedSugar)),
+            satFat: Math.max(0, round1(obj.satFat))
           };
         }
         lastErr = `HTTP ${res.status}`;
@@ -1220,7 +1327,7 @@ Chỉ trả về JSON hợp lệ dạng object:
       const tbody = document.getElementById('foodTableBody');
       const filtered = state.foods.filter(f => f.name.toLowerCase().includes(q));
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="px-3 py-6 text-center text-xs text-slate-500">Không tìm thấy món.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="px-3 py-6 text-center text-xs text-slate-500">Không tìm thấy món.</td></tr>`;
         return;
       }
       tbody.innerHTML = filtered.map(f => `
@@ -1232,7 +1339,8 @@ Chỉ trả về JSON hợp lệ dạng object:
           <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-amber-700" data-food-id="${escapeHtml(f.id)}" data-field="carb" value="${f.carb}" /></td>
           <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-rose-700" data-food-id="${escapeHtml(f.id)}" data-field="fat" value="${f.fat}" /></td>
           <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-teal-700" data-food-id="${escapeHtml(f.id)}" data-field="fiber" value="${f.fiber || 0}" /></td>
-          <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-violet-700" data-food-id="${escapeHtml(f.id)}" data-field="sugar" value="${f.sugar || 0}" /></td>
+          <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-pink-700" data-food-id="${escapeHtml(f.id)}" data-field="addedSugar" value="${f.addedSugar || 0}" /></td>
+          <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-orange-700" data-food-id="${escapeHtml(f.id)}" data-field="satFat" value="${f.satFat || 0}" /></td>
           <td class="px-1 py-1 text-center">
             <div class="flex items-center justify-center gap-0.5">
               <button type="button" data-ai-calc="${escapeHtml(f.id)}" title="AI tự tính theo đơn vị" class="px-1.5 py-1 rounded text-[10px] font-bold bg-sky-50 text-sky-700 hover:bg-sky-100 transition">AI</button>
@@ -1369,13 +1477,13 @@ Quy tắc:
 2. Nếu món ăn hoặc nguyên liệu KHÔNG CÓ trong bảng (để "foodId": ""), hãy tự chọn cách tối ưu nhất:
    - Tách thành từng thành phần riêng lẻ nếu nhìn rõ trên đĩa (ví dụ: thịt nướng, bún, rau sống).
    - Hoặc gộp thành dinh dưỡng trọn gói của cả món ăn nếu là món hỗn hợp khó tách (ví dụ: phở bò, cơm tấm, bánh mì kẹp, canh chua).
-3. Với mỗi mục KHÔNG có trong bảng, bắt buộc ước lượng trực tiếp dinh dưỡng cho đúng phần "grams" đó: cal (kcal), pro (g), carb (g), fat (g), fiber (g), sugar (g).
+3. Với mỗi mục KHÔNG có trong bảng, bắt buộc ước lượng trực tiếp dinh dưỡng cho đúng phần "grams" đó: cal (kcal), pro (g), carb (g), fat (g), fiber (g), sugar (g), addedSugar (g - đường thêm vào), satFat (g - chất béo bão hoà).
 
 Bảng thực phẩm có sẵn:
 ${foodListText}
 
 Chỉ trả về JSON mảng hợp lệ:
-[{"foodId":"id hoặc chuỗi rỗng","detectedName":"tên tiếng Việt rõ ràng","grams":150,"cal":250,"pro":18,"carb":30,"fat":6,"fiber":2,"sugar":4}]`;
+[{"foodId":"id hoặc chuỗi rỗng","detectedName":"tên tiếng Việt rõ ràng","grams":150,"cal":250,"pro":18,"carb":30,"fat":6,"fiber":2,"sugar":4,"addedSugar":0,"satFat":1.5}]`;
 
       const savedModel = getSavedModel();
       const modelsToTry = Array.from(new Set([savedModel, 'gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']));
@@ -1443,7 +1551,9 @@ Chỉ trả về JSON mảng hợp lệ:
           carb: Math.max(0, Number(it.carb) || 0),
           fat: Math.max(0, Number(it.fat) || 0),
           fiber: Math.max(0, Number(it.fiber) || 0),
-          sugar: Math.max(0, Number(it.sugar) || 0)
+          sugar: Math.max(0, Number(it.sugar) || 0),
+          addedSugar: Math.max(0, Number(it.addedSugar) || 0),
+          satFat: Math.max(0, Number(it.satFat) || 0)
         };
       });
 
@@ -1474,7 +1584,9 @@ Chỉ trả về JSON mảng hợp lệ:
           carb: round1(it.carb * k),
           fat: round1(it.fat * k),
           fiber: round1(it.fiber * k),
-          sugar: round1(it.sugar * k)
+          sugar: round1(it.sugar * k),
+          addedSugar: round1(it.addedSugar * k),
+          satFat: round1(it.satFat * k)
         };
       };
 
@@ -1520,7 +1632,7 @@ Chỉ trả về JSON mảng hợp lệ:
                 </div>
               </div>
               <div class="ai-row-macros pl-6 text-[11px] text-slate-500 tabular-nums" data-idx="${idx}">
-                <strong class="text-emerald-700">${sc.cal} kcal</strong> · Đạm ${sc.pro}g · Carb ${sc.carb}g · Mỡ ${sc.fat}g · Xơ ${sc.fiber}g · Đg ${sc.sugar}g
+                <strong class="text-emerald-700">${sc.cal} kcal</strong> · Protein ${sc.pro}g · Carb ${sc.carb}g · Fat ${sc.fat}g · Fiber ${sc.fiber}g · AddSug ${sc.addedSugar || 0}g · SatFat ${sc.satFat || 0}g
               </div>
               <label class="ai-save-wrap pl-6 flex items-center gap-1.5 text-[10px] text-slate-500 cursor-pointer ${sc.isAi ? '' : 'hidden'}" data-idx="${idx}">
                 <input type="checkbox" class="ai-save-food accent-sky-600 w-3.5 h-3.5" data-idx="${idx}" />
@@ -1540,7 +1652,7 @@ Chỉ trả về JSON mảng hợp lệ:
         badge.textContent = sc.isAi ? 'AI ước lượng' : 'Có trong bảng';
         badge.className = `ai-row-badge text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${sc.isAi ? 'bg-amber-100 text-amber-800' : 'bg-sky-50 text-sky-700'}`;
         box.querySelector(`.ai-row-macros[data-idx="${idx}"]`).innerHTML =
-          `<strong class="text-emerald-700">${sc.cal} kcal</strong> · Đạm ${sc.pro}g · Carb ${sc.carb}g · Mỡ ${sc.fat}g · Xơ ${sc.fiber}g · Đg ${sc.sugar}g`;
+          `<strong class="text-emerald-700">${sc.cal} kcal</strong> · Protein ${sc.pro}g · Carb ${sc.carb}g · Fat ${sc.fat}g · Fiber ${sc.fiber}g · AddSug ${sc.addedSugar || 0}g · SatFat ${sc.satFat || 0}g`;
         box.querySelector(`.ai-save-wrap[data-idx="${idx}"]`).classList.toggle('hidden', !sc.isAi);
       };
 
@@ -1582,7 +1694,9 @@ Chỉ trả về JSON mảng hợp lệ:
               carb: round1((sc.carb * 100) / grams),
               fat: round1((sc.fat * 100) / grams),
               fiber: round1((sc.fiber * 100) / grams),
-              sugar: round1((sc.sugar * 100) / grams)
+              sugar: round1((sc.sugar * 100) / grams),
+              addedSugar: round1(((sc.addedSugar || 0) * 100) / grams),
+              satFat: round1(((sc.satFat || 0) * 100) / grams)
             };
             if (saveChk && saveChk.checked) {
               state.foods.push(normalizeFood(per100));
@@ -1600,7 +1714,9 @@ Chỉ trả về JSON mảng hợp lệ:
               carb: sc.carb,
               fat: sc.fat,
               fiber: sc.fiber,
-              sugar: sc.sugar
+              sugar: sc.sugar,
+              addedSugar: sc.addedSugar || 0,
+              satFat: sc.satFat || 0
             };
             if (!Array.isArray(state.logs[currentDate])) state.logs[currentDate] = [];
             state.logs[currentDate].push(entry);
@@ -1636,153 +1752,463 @@ Chỉ trả về JSON mảng hợp lệ:
       return { label: 'Thừa', cls: 'bg-rose-100 text-rose-700', bar: '#f43f5e', pct };
     }
 
-    function renderCharts() {
-      const t = getDayTotals(currentDate);
-      const g = state.goals;
-      const nutrients = [
-        { name: 'Protein (Đạm)', val: t.pro, goal: g.pro, isLimit: false, color: '#3b82f6' },
-        { name: 'Carb (Tinh bột)', val: t.carb, goal: g.carb, isLimit: false, color: '#f59e0b' },
-        { name: 'Mỡ (Fat)', val: t.fat, goal: g.fat, isLimit: false, color: '#f43f5e' },
-        { name: 'Chất xơ', val: t.fiber, goal: g.fiber, isLimit: false, color: '#14b8a6' },
-        { name: 'Đường', val: t.sugar, goal: g.sugar, isLimit: true, color: '#a78bfa' }
-      ];
+    window.trendRange = window.trendRange || '7d';
+    window.trendOffset = window.trendOffset || 0;
+    window.macroGroupTab = window.macroGroupTab || 'macros';
+    window.selectedMacroTrend = window.selectedMacroTrend || 'all';
 
-      // Adequacy status cards
-      document.getElementById('nutrientStatusCards').innerHTML = nutrients.map(n => {
-        const st = getNutrientStatus(n.val, n.goal, n.isLimit);
-        const diff = round1(n.val - n.goal);
-        const diffText = diff >= 0 ? `Vượt ${diff}g` : `Thiếu ${Math.abs(diff)}g`;
-        return `
-          <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-            <div>
-              <div class="text-xs font-semibold text-slate-900">${n.name}</div>
-              <div class="text-[11px] text-slate-500 tabular-nums">${round1(n.val)} / ${n.goal}g · ${diffText}</div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-xs font-bold text-slate-800 tabular-nums">${st.pct}%</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${st.cls}">${st.label}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
+    function formatShortDM(dateStr) {
+      const p = dateStr.split('-');
+      return `${p[2]}/${p[1]}`;
+    }
+
+    function formatWeekdayFull(dateStr) {
+      const p = dateStr.split('-').map(Number);
+      const dt = new Date(p[0], p[1] - 1, p[2]);
+      const names = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+      return names[dt.getDay()] || '';
+    }
+
+    function getTrendDates(range, offset) {
+      const anchor = shiftDateStr(currentDate, 0);
+      if (range === '1d') {
+        const d = shiftDateStr(anchor, offset);
+        return { dates: [d], label: `${formatWeekdayFull(d)}, ${formatShortDM(d)}/${d.slice(0,4)}`, buckets: [{ label: formatShortDM(d), dates: [d] }] };
+      }
+      if (range === '7d') {
+        const end = shiftDateStr(anchor, offset * 7);
+        const dates = [];
+        for (let i = -6; i <= 0; i++) dates.push(shiftDateStr(end, i));
+        return {
+          dates,
+          label: `${formatShortDM(dates[0])} - ${formatShortDM(dates[dates.length - 1])}`,
+          buckets: dates.map(d => ({ label: formatShortDM(d), dates: [d] }))
+        };
+      }
+      if (range === '30d') {
+        const end = shiftDateStr(anchor, offset * 28);
+        const dates = [];
+        for (let i = -27; i <= 0; i++) dates.push(shiftDateStr(end, i));
+        const buckets = [];
+        for (let w = 0; w < 4; w++) {
+          const slice = dates.slice(w * 7, w * 7 + 7);
+          buckets.push({ label: `${formatShortDM(slice[0])}`, dates: slice });
+        }
+        return {
+          dates,
+          label: `${formatShortDM(dates[0])} - ${formatShortDM(dates[dates.length - 1])}`,
+          buckets
+        };
+      }
+      // 1y (12 months)
+      const p = anchor.split('-').map(Number);
+      const endYear = p[0] + offset;
+      const endMonth = p[1] - 1;
+      const buckets = [];
+      const allDates = [];
+      for (let m = -11; m <= 0; m++) {
+        const dt = new Date(endYear, endMonth + m, 1);
+        const y = dt.getFullYear();
+        const mo = dt.getMonth() + 1;
+        const daysInMonth = new Date(y, mo, 0).getDate();
+        const mDates = [];
+        for (let day = 1; day <= daysInMonth; day++) {
+          const ds = `${y}-${String(mo).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          mDates.push(ds);
+          allDates.push(ds);
+        }
+        buckets.push({ label: `T${mo}`, dates: mDates });
+      }
+      const firstD = allDates[0];
+      const lastD = allDates[allDates.length - 1];
+      return {
+        dates: allDates,
+        label: `${firstD.slice(5,7)}/${firstD.slice(0,4)} - ${lastD.slice(5,7)}/${lastD.slice(0,4)}`,
+        buckets
+      };
+    }
+
+    function computeAvgTotals(dates) {
+      let activeDays = 0;
+      const sum = { cal: 0, pro: 0, carb: 0, fat: 0, fiber: 0, addedSugar: 0, satFat: 0 };
+      const mealSum = { 'Sáng': 0, 'Trưa': 0, 'Chiều / Trước tập': 0, 'Tối': 0, 'Phụ': 0 };
+      dates.forEach(d => {
+        const entries = getDayEntries(d);
+        if (entries.length === 0) return;
+        activeDays++;
+        const dt = getDayTotals(d);
+        sum.cal += dt.cal; sum.pro += dt.pro; sum.carb += dt.carb; sum.fat += dt.fat;
+        sum.fiber += dt.fiber; sum.addedSugar += dt.addedSugar || 0; sum.satFat += dt.satFat || 0;
+        entries.forEach(e => {
+          const mk = e.meal === 'Chiều' ? 'Chiều / Trước tập' : (e.meal || 'Phụ');
+          mealSum[mk] = (mealSum[mk] || 0) + (Number(e.cal) || 0);
+        });
+      });
+      const div = Math.max(1, activeDays);
+      return {
+        activeDays,
+        avg: {
+          cal: sum.cal / div, pro: sum.pro / div, carb: sum.carb / div, fat: sum.fat / div,
+          fiber: sum.fiber / div, addedSugar: sum.addedSugar / div, satFat: sum.satFat / div
+        },
+        mealAvg: Object.keys(mealSum).reduce((o, k) => { o[k] = mealSum[k] / div; return o; }, {})
+      };
+    }
+
+    function renderCharts() {
+      const range = window.trendRange || '7d';
+      const { dates, label, buckets } = getTrendDates(range, window.trendOffset || 0);
+      document.getElementById('rangeLabelText').textContent = label;
+
+      // Toggle active range tab
+      document.querySelectorAll('#trendRangeTabs .range-tab').forEach(btn => {
+        const active = btn.getAttribute('data-range') === range;
+        btn.className = active
+          ? 'range-tab py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition'
+          : 'range-tab py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition';
+      });
+
+      const is1d = range === '1d';
+      document.getElementById('adequacyCard').classList.toggle('hidden', !is1d);
+      document.getElementById('dailyNutritionCard').classList.toggle('hidden', is1d);
+      document.getElementById('calorieCard').classList.toggle('hidden', is1d);
+      document.getElementById('dailyBreakdownCard').classList.toggle('hidden', is1d || range === '1y');
+      document.getElementById('mealBreakdownColLbl').textContent = is1d ? 'Calories' : 'Calo TB / ngày';
 
       if (adequacyChartInst) adequacyChartInst.destroy();
       if (calChartInst) calChartInst.destroy();
       if (macroChartInst) macroChartInst.destroy();
 
+      const g = state.goals;
       const axisColor = '#475569';
       const gridColor = 'rgba(15,23,42,0.08)';
+      const stats = computeAvgTotals(dates);
 
-      const target100LinePlugin = {
-        id: 'target100Line',
-        afterDatasetsDraw(chart) {
-          const { ctx, chartArea, scales } = chart;
-          if (!chartArea || !scales?.x) return;
-          const xPos = scales.x.getPixelForValue(100);
-          if (xPos < chartArea.left || xPos > chartArea.right) return;
-          ctx.save();
-          ctx.beginPath();
-          ctx.setLineDash([5, 4]);
-          ctx.strokeStyle = '#059669';
-          ctx.lineWidth = 2;
-          ctx.moveTo(xPos, chartArea.top);
-          ctx.lineTo(xPos, chartArea.bottom);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          const label = '100%';
-          ctx.font = 'bold 10px -apple-system, BlinkMacSystemFont, sans-serif';
-          const tw = ctx.measureText(label).width;
-          const bw = tw + 10;
-          const bh = 16;
-          const bx = Math.min(Math.max(xPos - bw / 2, chartArea.left), chartArea.right - bw);
-          const by = Math.max(2, chartArea.top - bh - 3);
-          ctx.fillStyle = '#059669';
-          ctx.beginPath();
-          ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 4) : ctx.rect(bx, by, bw, bh);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(label, bx + bw / 2, by + bh / 2 + 0.5);
-          ctx.restore();
-        }
-      };
+      // Meal breakdown table (Phân tích bữa ăn)
+      const mealNames = [
+        { k: 'Sáng', l: 'Bữa sáng' },
+        { k: 'Trưa', l: 'Bữa trưa' },
+        { k: 'Chiều / Trước tập', l: 'Chiều / Trước tập' },
+        { k: 'Tối', l: 'Bữa tối' },
+        { k: 'Phụ', l: 'Bữa phụ' }
+      ];
+      const totalMealCal = Object.values(stats.mealAvg).reduce((a, b) => a + b, 0);
+      document.getElementById('mealBreakdownBody').innerHTML = mealNames.map(m => {
+        const val = Math.round(stats.mealAvg[m.k] || 0);
+        const pct = totalMealCal > 0 ? Math.round((val / totalMealCal) * 100) : 0;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-medium text-slate-900">${m.l}</td>
+            <td class="px-3 py-3 text-right font-semibold text-slate-900 tabular-nums">${val}</td>
+            <td class="px-4 py-3 text-right text-slate-600 tabular-nums">${pct}%</td>
+          </tr>
+        `;
+      }).join('');
 
-      adequacyChartInst = new Chart(document.getElementById('adequacyChart').getContext('2d'), {
-        type: 'bar',
-        data: {
-          labels: nutrients.map(n => n.name),
-          datasets: [{
-            label: '% mục tiêu',
-            data: nutrients.map(n => getNutrientStatus(n.val, n.goal, n.isLimit).pct),
-            backgroundColor: nutrients.map(n => getNutrientStatus(n.val, n.goal, n.isLimit).bar),
-            borderRadius: 6
-          }]
-        },
-        plugins: [target100LinePlugin],
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          layout: { padding: { top: 20 } },
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { beginAtZero: true, suggestedMax: 120, ticks: { color: axisColor, callback: v => v + '%' }, grid: { color: gridColor } },
-            y: { ticks: { color: '#1e293b', font: { size: 11 } }, grid: { display: false } }
+      if (is1d) {
+        const t = getDayTotals(dates[0]);
+        const nutrients = [
+          { key: 'pro', name: 'Protein', val: t.pro, goal: g.pro, isLimit: false, color: '#8b5cf6' },
+          { key: 'carb', name: 'Carb', val: t.carb, goal: g.carb, isLimit: false, color: '#06b6d4' },
+          { key: 'fat', name: 'Fat', val: t.fat, goal: g.fat, isLimit: false, color: '#f97316' },
+          { key: 'fiber', name: 'Fiber', val: t.fiber, goal: g.fiber, isLimit: false, color: '#14b8a6' },
+          { key: 'addedSugar', name: 'Added Sugar', val: t.addedSugar || 0, goal: g.addedSugar || 25, isLimit: true, color: '#ec4899' },
+          { key: 'satFat', name: 'Saturated Fat', val: t.satFat || 0, goal: g.satFat || 20, isLimit: true, color: '#f43f5e' }
+        ];
+        document.getElementById('nutrientStatusCards').innerHTML = nutrients.map(n => {
+          const st = getNutrientStatus(n.val, n.goal, n.isLimit);
+          const diff = round1(n.val - n.goal);
+          const diffText = diff >= 0
+            ? `Vượt ${diff}g`
+            : (n.isLimit ? `Còn lại ${Math.abs(diff)}g` : `Thiếu ${Math.abs(diff)}g`);
+          return `
+            <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+              <div>
+                <div class="text-xs font-semibold text-slate-900">${n.name}</div>
+                <div class="text-[11px] text-slate-500 tabular-nums">${round1(n.val)} / ${n.goal}g · ${diffText}</div>
+              </div>
+              <span class="shrink-0 text-[10px] font-bold px-2.5 py-0.5 rounded-full ${st.cls}">${st.label}</span>
+            </div>
+          `;
+        }).join('');
+
+        const target100LinePlugin = {
+          id: 'target100Line',
+          afterDatasetsDraw(chart) {
+            const { ctx, chartArea, scales } = chart;
+            if (!chartArea || !scales?.x) return;
+            ctx.save();
+            const xPos = scales.x.getPixelForValue(100);
+            if (xPos >= chartArea.left && xPos <= chartArea.right) {
+              ctx.beginPath();
+              ctx.setLineDash([5, 4]);
+              ctx.strokeStyle = '#059669';
+              ctx.lineWidth = 2;
+              ctx.moveTo(xPos, chartArea.top);
+              ctx.lineTo(xPos, chartArea.bottom);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              const label = '100%';
+              ctx.font = 'bold 10px -apple-system, BlinkMacSystemFont, sans-serif';
+              const bw = ctx.measureText(label).width + 10;
+              const bh = 16;
+              const bx = Math.min(Math.max(xPos - bw / 2, chartArea.left), chartArea.right - bw);
+              const by = Math.max(2, chartArea.top - bh - 3);
+              ctx.fillStyle = '#059669';
+              ctx.beginPath();
+              ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 4) : ctx.rect(bx, by, bw, bh);
+              ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(label, bx + bw / 2, by + bh / 2 + 0.5);
+            }
+            const meta = chart.getDatasetMeta(0);
+            const dataArr = chart.data.datasets[0].data;
+            ctx.font = 'bold 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+            ctx.textBaseline = 'middle';
+            meta.data.forEach((bar, i) => {
+              const txt = `${dataArr[i]}%`;
+              const barW = Math.max(0, bar.x - bar.base);
+              const tw = ctx.measureText(txt).width;
+              if (barW >= tw + 12) {
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'right';
+                ctx.fillText(txt, bar.x - 6, bar.y + 0.5);
+              } else {
+                ctx.fillStyle = '#0f172a';
+                ctx.textAlign = 'left';
+                ctx.fillText(txt, Math.min(bar.x + 5, chartArea.right - tw - 2), bar.y + 0.5);
+              }
+            });
+            ctx.restore();
           }
-        }
-      });
+        };
 
-      const labels = [], calData = [], goalLine = [], proD = [], carbD = [], fatD = [], fibD = [], sugD = [];
-      for (let i = -6; i <= 0; i++) {
-        const dStr = shiftDateStr(currentDate, i);
-        const dt = getDayTotals(dStr);
-        labels.push(dStr.slice(5));
-        calData.push(Math.round(dt.cal));
-        goalLine.push(g.cal);
-        proD.push(round1(dt.pro));
-        carbD.push(round1(dt.carb));
-        fatD.push(round1(dt.fat));
-        fibD.push(round1(dt.fiber));
-        sugD.push(round1(dt.sugar));
+        adequacyChartInst = new Chart(document.getElementById('adequacyChart').getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: nutrients.map(n => n.name),
+            datasets: [{
+              label: '% mục tiêu',
+              data: nutrients.map(n => getNutrientStatus(n.val, n.goal, n.isLimit).pct),
+              backgroundColor: nutrients.map(n => getNutrientStatus(n.val, n.goal, n.isLimit).bar),
+              borderRadius: 6
+            }]
+          },
+          plugins: [target100LinePlugin],
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { top: 20 } },
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { beginAtZero: true, suggestedMax: 120, ticks: { color: axisColor, callback: v => v + '%' }, grid: { color: gridColor } },
+              y: { ticks: { color: '#1e293b', font: { size: 11 } }, grid: { display: false } }
+            }
+          }
+        });
+        return;
       }
 
+      // MULTI-DAY VIEW (7d / 30d / 1y)
+      const bLabels = buckets.map(b => b.label);
+      const bAvg = buckets.map(b => computeAvgTotals(b.dates).avg);
+      const calData = bAvg.map(a => Math.round(a.cal));
+      const proD = bAvg.map(a => round1(a.pro));
+      const carbD = bAvg.map(a => round1(a.carb));
+      const fatD = bAvg.map(a => round1(a.fat));
+      const fibD = bAvg.map(a => round1(a.fiber));
+      const addSugD = bAvg.map(a => round1(a.addedSugar));
+      const satFatD = bAvg.map(a => round1(a.satFat));
+
+      // Group toggle tabs (Đa lượng / Chất khác)
+      const grp = window.macroGroupTab || 'macros';
+      document.querySelectorAll('#macroGroupTabs .macro-group-tab').forEach(btn => {
+        const active = btn.getAttribute('data-group') === grp;
+        btn.className = active
+          ? 'macro-group-tab py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition'
+          : 'macro-group-tab py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition';
+      });
+
+      const pillDefs = grp === 'macros'
+        ? [
+            { id: 'all', label: 'Tất cả' },
+            { id: 'pro', label: 'Protein' },
+            { id: 'fat', label: 'Fat' },
+            { id: 'carb', label: 'Carb' }
+          ]
+        : [
+            { id: 'all', label: 'Tất cả' },
+            { id: 'fiber', label: 'Fiber' },
+            { id: 'addedSugar', label: 'Added Sugar' },
+            { id: 'satFat', label: 'Sat Fat' }
+          ];
+      if (!pillDefs.some(p => p.id === window.selectedMacroTrend)) window.selectedMacroTrend = 'all';
+
+      const pillsEl = document.getElementById('macroFilterPills');
+      pillsEl.innerHTML = pillDefs.map(p => {
+        const active = window.selectedMacroTrend === p.id;
+        return `<button type="button" data-macro="${p.id}" class="macro-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${active ? 'bg-slate-800 text-white' : 'bg-white text-slate-700 border border-slate-300'}">${p.label}</button>`;
+      }).join('');
+      pillsEl.querySelectorAll('.macro-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          window.selectedMacroTrend = btn.getAttribute('data-macro') || 'all';
+          renderCharts();
+        });
+      });
+
+      const sel = window.selectedMacroTrend;
+      const macroMeta = {
+        pro: { label: 'Protein', data: proD, color: '#8b5cf6', goal: g.pro, isLimit: false },
+        carb: { label: 'Carb', data: carbD, color: '#06b6d4', goal: g.carb, isLimit: false },
+        fat: { label: 'Fat', data: fatD, color: '#f97316', goal: g.fat, isLimit: false },
+        fiber: { label: 'Fiber', data: fibD, color: '#14b8a6', goal: g.fiber, isLimit: false },
+        addedSugar: { label: 'Added Sugar', data: addSugD, color: '#ec4899', goal: g.addedSugar || 25, isLimit: true },
+        satFat: { label: 'Sat Fat', data: satFatD, color: '#f43f5e', goal: g.satFat || 20, isLimit: true }
+      };
+
+      const goalHint = document.getElementById('selectedMacroGoalHint');
+      if (sel === 'all') {
+        goalHint.textContent = stats.activeDays > 0 ? `${stats.activeDays} ngày có dữ liệu` : 'Chưa có dữ liệu';
+        const datasets = grp === 'macros'
+          ? [
+              { label: 'Carb', data: carbD, backgroundColor: '#06b6d4', borderRadius: 2, maxBarThickness: 26 },
+              { label: 'Fat', data: fatD, backgroundColor: '#f97316', borderRadius: 2, maxBarThickness: 26 },
+              { label: 'Protein', data: proD, backgroundColor: '#8b5cf6', borderRadius: 6, maxBarThickness: 26 }
+            ]
+          : [
+              { label: 'Fiber', data: fibD, backgroundColor: '#14b8a6', borderRadius: 2, maxBarThickness: 26 },
+              { label: 'Added Sugar', data: addSugD, backgroundColor: '#ec4899', borderRadius: 2, maxBarThickness: 26 },
+              { label: 'Sat Fat', data: satFatD, backgroundColor: '#f43f5e', borderRadius: 6, maxBarThickness: 26 }
+            ];
+        macroChartInst = new Chart(document.getElementById('macroChart').getContext('2d'), {
+          type: 'bar',
+          data: { labels: bLabels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#334155', usePointStyle: true, boxWidth: 8, font: { size: 11 } } } },
+            scales: {
+              x: { stacked: true, ticks: { color: axisColor, font: { size: 10 } }, grid: { display: false } },
+              y: { stacked: true, beginAtZero: true, ticks: { color: axisColor, callback: v => v + 'g' }, grid: { color: gridColor } }
+            }
+          }
+        });
+      } else {
+        const mm = macroMeta[sel];
+        goalHint.textContent = mm.isLimit ? `Giới hạn ≤ ${mm.goal}g` : `Mục tiêu ${mm.goal}g`;
+        const maxV = Math.max(...mm.data, mm.goal || 0, 10);
+        const lineColor = mm.isLimit ? '#e11d48' : '#059669';
+        macroChartInst = new Chart(document.getElementById('macroChart').getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: bLabels,
+            datasets: [
+              { label: mm.label, data: mm.data, backgroundColor: mm.color, borderRadius: 6, maxBarThickness: 30 },
+              { label: mm.isLimit ? `Giới hạn (${mm.goal}g)` : `Mục tiêu (${mm.goal}g)`, data: bLabels.map(() => mm.goal), type: 'line', borderColor: lineColor, borderWidth: 2, borderDash: [5, 4], pointRadius: 0, fill: false }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#334155', boxWidth: 10, font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: axisColor, font: { size: 10 } }, grid: { display: false } },
+              y: { beginAtZero: true, suggestedMax: Math.ceil(maxV * 1.15), ticks: { color: axisColor, callback: v => v + 'g' }, grid: { color: gridColor } }
+            }
+          }
+        });
+      }
+
+      // Daily averages list (Garmin style)
+      const avgRows = grp === 'macros'
+        ? [
+            { val: round1(stats.avg.pro), unit: 'g', lbl: 'Protein trung bình hàng ngày', color: 'text-violet-600' },
+            { val: round1(stats.avg.fat), unit: 'g', lbl: 'Fat trung bình hàng ngày', color: 'text-orange-600' },
+            { val: round1(stats.avg.carb), unit: 'g', lbl: 'Carb trung bình hàng ngày', color: 'text-cyan-600' }
+          ]
+        : [
+            { val: round1(stats.avg.fiber), unit: 'g', lbl: 'Fiber trung bình hàng ngày', color: 'text-teal-600' },
+            { val: round1(stats.avg.addedSugar), unit: 'g', lbl: 'Added Sugar trung bình hàng ngày', color: 'text-pink-600' },
+            { val: round1(stats.avg.satFat), unit: 'g', lbl: 'Saturated Fat trung bình hàng ngày', color: 'text-rose-600' }
+          ];
+      document.getElementById('dailyAveragesList').innerHTML = avgRows.map(r => `
+        <div class="py-2.5 flex items-baseline justify-between">
+          <div>
+            <div class="text-xl font-bold text-slate-900 tabular-nums leading-none">${r.val} <span class="text-xs font-medium text-slate-500">${r.unit}</span></div>
+            <div class="text-xs text-slate-500 mt-1">${r.lbl}</div>
+          </div>
+          <span class="w-2.5 h-2.5 rounded-full bg-current ${r.color}"></span>
+        </div>
+      `).join('');
+
+      // Calories chart
       calChartInst = new Chart(document.getElementById('calorieChart').getContext('2d'), {
         type: 'bar',
         data: {
-          labels,
+          labels: bLabels,
           datasets: [
-            { label: 'Calo', data: calData, backgroundColor: '#10b981', borderRadius: 5 },
-            { label: 'Mục tiêu', data: goalLine, type: 'line', borderColor: '#0284c7', borderDash: [4, 4], pointRadius: 0, fill: false }
+            { label: 'Calories', data: calData, backgroundColor: '#0ea5e9', borderRadius: 5, maxBarThickness: 28 },
+            { label: 'Mục tiêu', data: bLabels.map(() => g.cal), type: 'line', borderColor: '#334155', borderWidth: 2, borderDash: [4, 4], pointRadius: 0, fill: false }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: '#334155', boxWidth: 10, font: { size: 10 } } } },
-          scales: { x: { ticks: { color: axisColor }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: axisColor }, grid: { color: gridColor } } }
+          plugins: { legend: { position: 'bottom', labels: { color: '#334155', boxWidth: 10, font: { size: 11 } } } },
+          scales: {
+            x: { ticks: { color: axisColor, font: { size: 10 } }, grid: { display: false } },
+            y: { beginAtZero: true, suggestedMax: Math.ceil(Math.max(...calData, g.cal || 2000) * 1.1), ticks: { color: axisColor }, grid: { color: gridColor } }
+          }
         }
       });
+      document.getElementById('calorieAvgFooter').innerHTML = `
+        <div class="text-xl font-bold text-slate-900 tabular-nums">${Math.round(stats.avg.cal).toLocaleString('vi-VN')} <span class="text-xs font-medium text-slate-500">kcal</span></div>
+        <div class="text-xs text-slate-500">Lượng calo trung bình hàng ngày (${stats.activeDays} ngày có dữ liệu)</div>
+      `;
 
-      macroChartInst = new Chart(document.getElementById('macroChart').getContext('2d'), {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [
-            { label: 'Đạm', data: proD, backgroundColor: '#3b82f6', borderRadius: 3 },
-            { label: 'Carb', data: carbD, backgroundColor: '#f59e0b', borderRadius: 3 },
-            { label: 'Mỡ', data: fatD, backgroundColor: '#f43f5e', borderRadius: 3 },
-            { label: 'Xơ', data: fibD, backgroundColor: '#14b8a6', borderRadius: 3 },
-            { label: 'Đường', data: sugD, backgroundColor: '#a78bfa', borderRadius: 3 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: '#334155', boxWidth: 10, font: { size: 10 } } } },
-          scales: { x: { ticks: { color: axisColor }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: axisColor }, grid: { color: gridColor } } }
-        }
-      });
+      // Daily breakdown cards with SVG ring (newest first)
+      if (range !== '1y') {
+        const revDates = [...dates].reverse();
+        const r = 16;
+        const circ = 2 * Math.PI * r;
+        document.getElementById('dailyBreakdownList').innerHTML = revDates.map(d => {
+          const dt = getDayTotals(d);
+          const cal = Math.round(dt.cal);
+          const pct = g.cal > 0 ? Math.round((cal / g.cal) * 100) : 0;
+          const offset = circ * (1 - Math.min(1, Math.max(0, pct / 100)));
+          const stroke = pct > 105 ? '#f43f5e' : '#0ea5e9';
+          const p = d.split('-').map(Number);
+          return `
+            <button type="button" data-jump-date="${d}" class="w-full garmin-card px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 transition">
+              <div>
+                <div class="text-sm font-bold text-slate-900">${formatWeekdayFull(d)}</div>
+                <div class="text-xs text-slate-500 mt-0.5 tabular-nums">${p[2]} tháng ${p[1]} · ${pct}%</div>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="text-right">
+                  <div class="text-sm font-bold text-slate-900 tabular-nums">${cal.toLocaleString('vi-VN')} <span class="text-xs font-normal text-slate-500">kcal</span></div>
+                </div>
+                <svg viewBox="0 0 40 40" class="w-9 h-9 -rotate-90 shrink-0">
+                  <circle cx="20" cy="20" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="3.5" />
+                  <circle cx="20" cy="20" r="${r}" fill="none" stroke="${stroke}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" />
+                </svg>
+              </div>
+            </button>
+          `;
+        }).join('');
+        document.querySelectorAll('#dailyBreakdownList [data-jump-date]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentDate = btn.getAttribute('data-jump-date');
+            document.getElementById('datePicker').value = currentDate;
+            updateWeekdayBadge();
+            renderSummary(); renderEntries();
+            switchTab('log');
+          });
+        });
+      }
     }
 
     function updateGoalsForm() {
@@ -1791,7 +2217,9 @@ Chỉ trả về JSON mảng hợp lệ:
       document.getElementById('goalCarbInput').value = state.goals.carb;
       document.getElementById('goalFatInput').value = state.goals.fat;
       document.getElementById('goalFiberInput').value = state.goals.fiber;
-      document.getElementById('goalSugarInput').value = state.goals.sugar;
+      if (document.getElementById('goalSugarInput')) document.getElementById('goalSugarInput').value = state.goals.sugar || 0;
+      document.getElementById('goalAddedSugarInput').value = state.goals.addedSugar ?? 25;
+      document.getElementById('goalSatFatInput').value = state.goals.satFat ?? 20;
       document.getElementById('sheetUrlInput').value = sheetCfg.url || '';
       document.getElementById('sheetTokenInput').value = sheetCfg.token || '';
       updateMacroCalCheck();
@@ -1825,7 +2253,18 @@ Chỉ trả về JSON mảng hợp lệ:
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    function updateWeekdayBadge() {
+      const el = document.getElementById('weekdayBadge');
+      if (!el || !currentDate) return;
+      const parts = currentDate.split('-').map(Number);
+      if (parts.length !== 3) return;
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      const names = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+      el.textContent = names[dt.getDay()] || '';
+    }
+
     function renderAll() {
+      updateWeekdayBadge();
       renderFoodSelect();
       renderSummary();
       renderEntries();
@@ -1848,17 +2287,19 @@ Chỉ trả về JSON mảng hợp lệ:
     // EVENTS
     document.getElementById('datePicker').value = currentDate;
     document.getElementById('datePicker').addEventListener('change', (e) => {
-      if (e.target.value) { currentDate = e.target.value; renderSummary(); renderEntries(); if (!document.getElementById('tab-trends').classList.contains('hidden')) renderCharts(); }
+      if (e.target.value) { currentDate = e.target.value; updateWeekdayBadge(); renderSummary(); renderEntries(); if (!document.getElementById('tab-trends').classList.contains('hidden')) renderCharts(); }
     });
     document.getElementById('prevDayBtn').addEventListener('click', () => {
       currentDate = shiftDateStr(currentDate, -1);
       document.getElementById('datePicker').value = currentDate;
+      updateWeekdayBadge();
       renderSummary(); renderEntries();
       if (!document.getElementById('tab-trends').classList.contains('hidden')) renderCharts();
     });
     document.getElementById('nextDayBtn').addEventListener('click', () => {
       currentDate = shiftDateStr(currentDate, 1);
       document.getElementById('datePicker').value = currentDate;
+      updateWeekdayBadge();
       renderSummary(); renderEntries();
       if (!document.getElementById('tab-trends').classList.contains('hidden')) renderCharts();
     });
@@ -1941,7 +2382,7 @@ Chỉ trả về JSON mảng hợp lệ:
     });
 
     document.getElementById('addBlankRowBtn').addEventListener('click', () => {
-      state.foods.push(normalizeFood({ id: `custom_${Date.now()}`, name: 'Món mới', unit: '100g', cal: 100, pro: 10, carb: 0, fat: 0, fiber: 0, sugar: 0 }));
+      state.foods.push(normalizeFood({ id: `custom_${Date.now()}`, name: 'Món mới', unit: '100g', cal: 100, pro: 10, carb: 0, fat: 0, fiber: 0, sugar: 0, addedSugar: 0, satFat: 0 }));
       saveState(); renderFoodSelect(); renderFoodTable(); renderManualPickList();
       showToast('Đã thêm dòng mới');
     });
@@ -1950,7 +2391,7 @@ Chỉ trả về JSON mảng hợp lệ:
       const ok = await postToSheet({ action: 'syncFoods', foods: state.foods });
       if (ok) showToast('Đã đẩy bảng thực phẩm lên Sheets');
     });
-    document.getElementById('importBulkBtn').addEventListener('click', () => {
+    document.getElementById('importBulkBtn')?.addEventListener('click', () => {
       const text = document.getElementById('bulkPasteInput').value.trim();
       if (!text) return;
       let count = 0;
@@ -1971,12 +2412,12 @@ Chỉ trả về JSON mảng hợp lệ:
         renderAll(); showToast(`Đã nhập ${count} món`);
       }
     });
-    document.getElementById('resetDefaultFoodsBtn').addEventListener('click', () => {
+    document.getElementById('resetDefaultFoodsBtn')?.addEventListener('click', () => {
       state.foods = DEFAULT_FOODS.map(normalizeFood);
       saveState(); renderAll(); showToast('Đã khôi phục 15 món mặc định');
     });
-    document.getElementById('exportFoodsCsvBtn').addEventListener('click', () => {
-      const rows = [['Tên', 'Calo', 'Đạm', 'Carb', 'Mỡ', 'Xơ', 'Đường']];
+    document.getElementById('exportFoodsCsvBtn')?.addEventListener('click', () => {
+      const rows = [['Tên', 'Calories', 'Protein', 'Carb', 'Fat', 'Fiber', 'Sugar']];
       state.foods.forEach(f => rows.push([f.name, f.cal, f.pro, f.carb, f.fat, f.fiber || 0, f.sugar || 0]));
       downloadCsv(rows, 'bang_thuc_pham.csv');
     });
@@ -1989,7 +2430,9 @@ Chỉ trả về JSON mảng hợp lệ:
         carb: Math.max(0, round1(document.getElementById('goalCarbInput').value)),
         fat: Math.max(0, round1(document.getElementById('goalFatInput').value)),
         fiber: Math.max(0, round1(document.getElementById('goalFiberInput').value)),
-        sugar: Math.max(0, round1(document.getElementById('goalSugarInput').value))
+        sugar: 0,
+        addedSugar: Math.max(0, round1(document.getElementById('goalAddedSugarInput').value)),
+        satFat: Math.max(0, round1(document.getElementById('goalSatFatInput').value))
       };
       state.goalsDirty = true;
       saveState();
@@ -1997,7 +2440,7 @@ Chỉ trả về JSON mảng hợp lệ:
       if (!document.getElementById('tab-trends').classList.contains('hidden')) renderCharts();
     }
 
-    ['goalCalInput', 'goalProInput', 'goalCarbInput', 'goalFatInput', 'goalFiberInput', 'goalSugarInput'].forEach(id => {
+    ['goalCalInput', 'goalProInput', 'goalCarbInput', 'goalFatInput', 'goalFiberInput', 'goalAddedSugarInput', 'goalSatFatInput'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => {
         updateMacroCalCheck();
         readAndSaveGoalsLocal();
@@ -2088,8 +2531,8 @@ Chỉ trả về JSON mảng hợp lệ:
       updateSyncBadge('Lưu máy', false);
     });
 
-    document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const rows = [['Ngày', 'Bữa', 'Món ăn', 'Gram', 'Calo', 'Đạm', 'Carb', 'Mỡ', 'Xơ', 'Đường']];
+    document.getElementById('exportCsvBtn')?.addEventListener('click', () => {
+      const rows = [['Ngày', 'Bữa', 'Món ăn', 'Gram', 'Calories', 'Protein', 'Carb', 'Fat', 'Fiber', 'Sugar']];
       Object.keys(state.logs).sort().forEach(d => {
         getDayEntries(d).forEach(e => rows.push([d, e.meal, e.name, e.grams, Math.round(e.cal), round1(e.pro), round1(e.carb), round1(e.fat), round1(e.fiber || 0), round1(e.sugar || 0)]));
       });
@@ -2122,7 +2565,9 @@ Chỉ trả về JSON mảng hợp lệ:
       document.getElementById('editEntryCarb').value = round1(editingEntryBase.carb * k);
       document.getElementById('editEntryFat').value = round1(editingEntryBase.fat * k);
       document.getElementById('editEntryFiber').value = round1(editingEntryBase.fiber * k);
-      document.getElementById('editEntrySugar').value = round1(editingEntryBase.sugar * k);
+      // plain sugar removed
+      document.getElementById('editEntryAddedSugar').value = round1(editingEntryBase.addedSugar * k);
+      document.getElementById('editEntrySatFat').value = round1(editingEntryBase.satFat * k);
     });
     document.getElementById('saveEditEntryBtn').addEventListener('click', () => {
       if (!editingEntryUid) return;
@@ -2143,7 +2588,9 @@ Chỉ trả về JSON mảng hợp lệ:
         carb: Math.max(0, Number(document.getElementById('editEntryCarb').value) || 0),
         fat: Math.max(0, Number(document.getElementById('editEntryFat').value) || 0),
         fiber: Math.max(0, Number(document.getElementById('editEntryFiber').value) || 0),
-        sugar: Math.max(0, Number(document.getElementById('editEntrySugar').value) || 0)
+        sugar: 0,
+        addedSugar: Math.max(0, Number(document.getElementById('editEntryAddedSugar').value) || 0),
+        satFat: Math.max(0, Number(document.getElementById('editEntrySatFat').value) || 0)
       };
       state.logs[currentDate] = list;
       state.logsDirty = true;
@@ -2163,6 +2610,105 @@ Chỉ trả về JSON mảng hợp lệ:
       if (topSel) topSel.value = m;
     });
 
+    // Range tabs & macro group tabs
+    document.querySelectorAll('#trendRangeTabs .range-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        window.trendRange = btn.getAttribute('data-range') || '7d';
+        window.trendOffset = 0;
+        renderCharts();
+      });
+    });
+    document.getElementById('rangePrevBtn').addEventListener('click', () => {
+      window.trendOffset = (window.trendOffset || 0) - 1;
+      renderCharts();
+    });
+    document.getElementById('rangeNextBtn').addEventListener('click', () => {
+      if ((window.trendOffset || 0) < 0) {
+        window.trendOffset = (window.trendOffset || 0) + 1;
+        renderCharts();
+      }
+    });
+    document.querySelectorAll('#macroGroupTabs .macro-group-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        window.macroGroupTab = btn.getAttribute('data-group') || 'macros';
+        window.selectedMacroTrend = 'all';
+        renderCharts();
+      });
+    });
+
+    // Edit Entry Modal events
+    document.getElementById('closeEditEntryBtn').addEventListener('click', closeEditEntryModal);
+    document.getElementById('cancelEditEntryBtn').addEventListener('click', closeEditEntryModal);
+    document.getElementById('editEntryGrams').addEventListener('input', () => {
+      if (!editingEntryBase) return;
+      const newQty = Number(document.getElementById('editEntryGrams').value);
+      if (!(newQty > 0)) return;
+      const k = newQty / editingEntryBase.qty;
+      document.getElementById('editEntryCal').value = Math.round(editingEntryBase.cal * k);
+      document.getElementById('editEntryPro').value = round1(editingEntryBase.pro * k);
+      document.getElementById('editEntryCarb').value = round1(editingEntryBase.carb * k);
+      document.getElementById('editEntryFat').value = round1(editingEntryBase.fat * k);
+      document.getElementById('editEntryFiber').value = round1(editingEntryBase.fiber * k);
+      // plain sugar removed
+      document.getElementById('editEntryAddedSugar').value = round1(editingEntryBase.addedSugar * k);
+      document.getElementById('editEntrySatFat').value = round1(editingEntryBase.satFat * k);
+    });
+    document.getElementById('saveEditEntryBtn').addEventListener('click', () => {
+      if (!editingEntryUid) return;
+      const list = getDayEntries(currentDate);
+      const idx = list.findIndex(it => it.uid === editingEntryUid);
+      if (idx === -1) { closeEditEntryModal(); return; }
+      const name = document.getElementById('editEntryName').value.trim();
+      const grams = Number(document.getElementById('editEntryGrams').value);
+      if (!name || !(grams > 0)) { showToast('Tên món & số lượng không hợp lệ'); return; }
+      list[idx] = {
+        ...list[idx],
+        meal: document.getElementById('editEntryMeal').value,
+        name,
+        grams,
+        unit: document.getElementById('editEntryUnit').value || list[idx].unit || '100g',
+        cal: Math.max(0, Number(document.getElementById('editEntryCal').value) || 0),
+        pro: Math.max(0, Number(document.getElementById('editEntryPro').value) || 0),
+        carb: Math.max(0, Number(document.getElementById('editEntryCarb').value) || 0),
+        fat: Math.max(0, Number(document.getElementById('editEntryFat').value) || 0),
+        fiber: Math.max(0, Number(document.getElementById('editEntryFiber').value) || 0),
+        sugar: 0,
+        addedSugar: Math.max(0, Number(document.getElementById('editEntryAddedSugar').value) || 0),
+        satFat: Math.max(0, Number(document.getElementById('editEntrySatFat').value) || 0)
+      };
+      state.logs[currentDate] = list;
+      state.logsDirty = true;
+      saveState();
+      renderSummary();
+      renderEntries();
+      if (!document.getElementById('tab-trends').classList.contains('hidden')) renderCharts();
+      closeEditEntryModal();
+      showToast('Đã cập nhật món ăn');
+      if (sheetCfg.url) pushAllToSheet(false);
+    });
+
+    // Set default meal by current time whenever taking a new photo
+    document.getElementById('directCameraInput').addEventListener('click', () => {
+      const m = getSuggestedMealByTime();
+      const topSel = document.getElementById('scanMealSelect');
+      if (topSel) topSel.value = m;
+    });
+
+    // 7-day single nutrient filter pills
+    window.selectedMacroTrend = 'all';
+    document.querySelectorAll('#macroFilterPills .macro-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        window.selectedMacroTrend = btn.getAttribute('data-macro') || 'all';
+        document.querySelectorAll('#macroFilterPills .macro-pill').forEach(b => {
+          const active = b.getAttribute('data-macro') === window.selectedMacroTrend;
+          b.className = active
+            ? 'macro-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-900 text-white transition'
+            : 'macro-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 transition';
+        });
+        renderCharts();
+      });
+    });
+
     // INIT
     const _defaultMealNow = getSuggestedMealByTime();
     if (document.getElementById('mealSelect')) document.getElementById('mealSelect').value = _defaultMealNow;
@@ -2175,7 +2721,7 @@ Chỉ trả về JSON mảng hợp lệ:
         updateSyncBadge('Chờ đẩy', true);
         pushAllToSheet(false);
       } else {
-        updateSyncBadge('Đã kết nối', true);
+        updateSyncBadge('Đã đồng bộ', true);
       }
     }
   </script>
