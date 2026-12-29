@@ -166,18 +166,29 @@
               <option value="Trưa">Trưa</option>
               <option value="Chiều / Trước tập">Chiều</option>
               <option value="Tối">Tối</option>
-              <option value="Phụ">Phụ</option>
             </select>
             <select id="foodSelect" class="col-span-2 px-2.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-400"></select>
           </div>
           <div class="flex items-center gap-2">
             <div class="relative flex-1">
-              <input id="gramInput" type="number" min="1" step="1" value="150" class="w-full px-3 py-2.5 pr-8 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-sky-400" />
-              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">g</span>
+              <input id="gramInput" type="number" min="0.5" step="any" class="w-full px-3 py-2.5 pr-8 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-sky-400" />
+              <span id="qtySuffixLbl" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">g</span>
             </div>
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold transition">+ Thêm</button>
+            <select id="entryUnitSelect" class="px-2.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-400">
+              <option value="100g">100g</option>
+              <option value="100ml">100ml</option>
+              <option value="1 quả">1 quả</option>
+              <option value="1 hộp">1 hộp</option>
+              <option value="1 ly">1 ly</option>
+              <option value="1 muỗng">1 muỗng</option>
+              <option value="1 bát">1 bát</option>
+              <option value="1 tô">1 tô</option>
+              <option value="1 lát">1 lát</option>
+              <option value="1 phần">1 phần</option>
+            </select>
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold transition">+ Thêm</button>
           </div>
-          <div class="flex gap-1.5 overflow-x-auto pb-0.5">
+          <div id="qtyChipsRow" class="flex gap-1.5 overflow-x-auto pb-0.5">
             <button type="button" data-gram="50" class="gram-chip shrink-0 px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-medium text-slate-700">50g</button>
             <button type="button" data-gram="100" class="gram-chip shrink-0 px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-medium text-slate-700">100g</button>
             <button type="button" data-gram="150" class="gram-chip shrink-0 px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-medium text-slate-700">150g</button>
@@ -298,7 +309,18 @@
         </div>
         <form id="aiAddFoodForm" class="flex flex-wrap gap-2">
           <input id="aiFoodNameInput" type="text" placeholder="Ví dụ: Sữa đạm cao TH, Phở bò..." class="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-sky-400" />
-          <input id="aiFoodUnitInput" list="unitSuggestions" value="100g" class="w-24 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-sky-400" />
+          <select id="aiFoodUnitInput" class="w-24 px-2 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-400">
+            <option value="100g">100g</option>
+            <option value="100ml">100ml</option>
+            <option value="1 quả">1 quả</option>
+            <option value="1 hộp">1 hộp</option>
+            <option value="1 ly">1 ly</option>
+            <option value="1 muỗng">1 muỗng</option>
+            <option value="1 bát">1 bát</option>
+            <option value="1 tô">1 tô</option>
+            <option value="1 lát">1 lát</option>
+            <option value="1 phần">1 phần</option>
+          </select>
           <button type="submit" id="aiAddFoodBtn" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-xs font-bold transition">AI tính</button>
         </form>
       </div>
@@ -320,15 +342,15 @@
           <table class="w-full text-left excel-grid">
             <thead class="bg-slate-100 text-[10px] font-semibold text-slate-600 uppercase border-b border-slate-200">
               <tr>
-                <th class="px-2 py-2 min-w-[135px]">Tên món</th>
-                <th class="px-1.5 py-2 min-w-[68px] text-center">Đơn vị</th>
-                <th class="px-1.5 py-2 w-14 text-right">Kcal</th>
-                <th class="px-1.5 py-2 w-12 text-right text-blue-700">Đạm</th>
-                <th class="px-1.5 py-2 w-12 text-right text-amber-700">Carb</th>
-                <th class="px-1.5 py-2 w-12 text-right text-rose-700">Mỡ</th>
-                <th class="px-1.5 py-2 w-12 text-right text-teal-700">Xơ</th>
-                <th class="px-1.5 py-2 w-12 text-right text-violet-700">Đường</th>
-                <th class="px-1.5 py-2 w-16 text-center">Thao tác</th>
+                <th class="px-2 py-2 min-w-[155px]">Tên món</th>
+                <th class="px-1.5 py-2 min-w-[92px] text-center">Đơn vị</th>
+                <th class="px-1.5 py-2 min-w-[58px] text-right">Kcal</th>
+                <th class="px-1.5 py-2 min-w-[54px] text-right text-blue-700">Đạm</th>
+                <th class="px-1.5 py-2 min-w-[54px] text-right text-amber-700">Carb</th>
+                <th class="px-1.5 py-2 min-w-[54px] text-right text-rose-700">Mỡ</th>
+                <th class="px-1.5 py-2 min-w-[54px] text-right text-teal-700">Xơ</th>
+                <th class="px-1.5 py-2 min-w-[54px] text-right text-violet-700">Đường</th>
+                <th class="px-1.5 py-2 min-w-[70px] text-center">Thao tác</th>
               </tr>
             </thead>
             <tbody id="foodTableBody" class="divide-y divide-slate-100"></tbody>
@@ -501,6 +523,12 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
+    const UNIT_OPTIONS = ['100g', '100ml', '1 quả', '1 hộp', '1 ly', '1 muỗng', '1 bát', '1 tô', '1 lát', '1 phần'];
+    function buildUnitOptionsHtml(selectedUnit) {
+      const cur = String(selectedUnit || '100g').trim() || '100g';
+      const opts = UNIT_OPTIONS.includes(cur) ? UNIT_OPTIONS : [cur, ...UNIT_OPTIONS];
+      return opts.map(u => `<option value="${escapeHtml(u)}" ${u === cur ? 'selected' : ''}>${escapeHtml(u)}</option>`).join('');
+    }
     const TRASH_ICON = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14zM10 11v6M14 11v6"/></svg>';
 
     function isPer100Unit(unit) {
@@ -749,6 +777,36 @@
       return entry;
     }
 
+    function syncEntryUnitUI(unitVal) {
+      const u = String(unitVal || '100g').trim() || '100g';
+      const unitSel = document.getElementById('entryUnitSelect');
+      if (unitSel) {
+        unitSel.innerHTML = buildUnitOptionsHtml(u);
+        unitSel.value = u;
+      }
+      const suffix = document.getElementById('qtySuffixLbl');
+      const chipsRow = document.getElementById('qtyChipsRow');
+      const gramInp = document.getElementById('gramInput');
+      const is100 = isPer100Unit(u);
+      if (suffix) suffix.textContent = u.toLowerCase().includes('ml') ? 'ml' : (is100 ? 'g' : '×');
+      if (chipsRow) {
+        const vals = is100 ? [50, 100, 150, 200, 250] : [1, 2, 3, 4, 5];
+        const unitSfx = u.toLowerCase().includes('ml') ? 'ml' : (is100 ? 'g' : '');
+        chipsRow.innerHTML = vals.map(v =>
+          `<button type="button" data-gram="${v}" class="gram-chip shrink-0 px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-medium text-slate-700">${v}${unitSfx}</button>`
+        ).join('');
+        chipsRow.querySelectorAll('.gram-chip').forEach(chip => chip.addEventListener('click', () => {
+          document.getElementById('gramInput').value = chip.getAttribute('data-gram');
+          updatePreviewBadge();
+        }));
+      }
+      if (gramInp) {
+        const cur = Number(gramInp.value) || 0;
+        if (!is100 && cur >= 20) gramInp.value = 1;
+        if (is100 && cur > 0 && cur <= 10) gramInp.value = 150;
+      }
+    }
+
     function renderFoodSelect() {
       const select = document.getElementById('foodSelect');
       const prev = select.value;
@@ -756,15 +814,18 @@
         .map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)} (${f.cal} kcal/${escapeHtml(f.unit || '100g')})</option>`)
         .join('');
       if (state.foods.some(f => f.id === prev)) select.value = prev;
+      const food = state.foods.find(f => f.id === select.value);
+      syncEntryUnitUI(food ? (food.unit || '100g') : '100g');
       updatePreviewBadge();
     }
 
     function updatePreviewBadge() {
       const food = state.foods.find(f => f.id === document.getElementById('foodSelect').value);
       const grams = Math.max(0, Number(document.getElementById('gramInput').value) || 0);
+      const selectedUnit = document.getElementById('entryUnitSelect')?.value || (food ? food.unit : '100g');
       const badge = document.getElementById('previewBadge');
       if (!food) { badge.textContent = '0 kcal · 0g P'; return; }
-      const factor = isPer100Unit(food.unit) ? (grams / 100) : grams;
+      const factor = isPer100Unit(selectedUnit) ? (grams / 100) : grams;
       badge.textContent = `${Math.round(food.cal * factor)} kcal · ${round1(food.pro * factor)}g P`;
     }
 
@@ -893,7 +954,7 @@ Chỉ trả về JSON hợp lệ dạng object:
       tbody.innerHTML = filtered.map(f => `
         <tr class="hover:bg-slate-50">
           <td class="px-1 py-1"><input type="text" class="excel-cell font-medium" data-food-id="${escapeHtml(f.id)}" data-field="name" value="${escapeHtml(f.name)}" /></td>
-          <td class="px-0.5 py-1"><input type="text" list="unitSuggestions" class="excel-cell text-center text-slate-600" data-food-id="${escapeHtml(f.id)}" data-field="unit" value="${escapeHtml(f.unit || '100g')}" /></td>
+          <td class="px-1 py-1"><select class="excel-cell text-center text-slate-700 font-medium bg-slate-50 border border-slate-200 rounded-lg cursor-pointer" data-food-id="${escapeHtml(f.id)}" data-field="unit">${buildUnitOptionsHtml(f.unit)}</select></td>
           <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums" data-food-id="${escapeHtml(f.id)}" data-field="cal" value="${f.cal}" /></td>
           <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-blue-700" data-food-id="${escapeHtml(f.id)}" data-field="pro" value="${f.pro}" /></td>
           <td class="px-0.5 py-1"><input type="number" step="0.1" min="0" class="excel-cell text-right tabular-nums text-amber-700" data-food-id="${escapeHtml(f.id)}" data-field="carb" value="${f.carb}" /></td>
@@ -1483,20 +1544,25 @@ Chỉ trả về JSON mảng hợp lệ:
     });
     document.getElementById('retryAiScanBtn').addEventListener('click', runAiScan);
 
-    document.getElementById('foodSelect').addEventListener('change', updatePreviewBadge);
-    document.getElementById('gramInput').addEventListener('input', updatePreviewBadge);
-    document.querySelectorAll('.gram-chip').forEach(chip => chip.addEventListener('click', () => {
-      document.getElementById('gramInput').value = chip.getAttribute('data-gram');
+    document.getElementById('foodSelect').addEventListener('change', () => {
+      const food = state.foods.find(f => f.id === document.getElementById('foodSelect').value);
+      syncEntryUnitUI(food ? (food.unit || '100g') : '100g');
       updatePreviewBadge();
-    }));
+    });
+    document.getElementById('entryUnitSelect').addEventListener('change', (e) => {
+      syncEntryUnitUI(e.target.value);
+      updatePreviewBadge();
+    });
+    document.getElementById('gramInput').addEventListener('input', updatePreviewBadge);
 
     document.getElementById('addEntryForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const meal = document.getElementById('mealSelect').value;
       const food = state.foods.find(f => f.id === document.getElementById('foodSelect').value);
       const grams = Number(document.getElementById('gramInput').value);
+      const chosenUnit = document.getElementById('entryUnitSelect')?.value || (food ? food.unit : '100g');
       if (!food || !(grams > 0)) return;
-      const item = createLogItem(meal, food, grams);
+      const item = createLogItem(meal, { ...food, unit: chosenUnit }, grams);
       saveState(); renderSummary(); renderEntries();
       if (sheetCfg.url) postToSheet({ action: 'addLog', item });
       showToast(`Đã thêm ${food.name}`);
