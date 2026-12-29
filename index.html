@@ -166,25 +166,26 @@
               <option value="Trưa">Trưa</option>
               <option value="Chiều / Trước tập">Chiều</option>
               <option value="Tối">Tối</option>
+              <option value="Phụ">Phụ</option>
             </select>
             <select id="foodSelect" class="col-span-2 px-2.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-400"></select>
           </div>
           <div class="flex items-center gap-2">
             <div class="relative flex-1">
-              <input id="gramInput" type="number" min="0.5" step="any" class="w-full px-3 py-2.5 pr-8 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-sky-400" />
+              <input id="gramInput" type="number" min="0.5" step="any" value="100" class="w-full px-3 py-2.5 pr-8 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-sky-400" />
               <span id="qtySuffixLbl" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">g</span>
             </div>
             <select id="entryUnitSelect" class="px-2.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-400">
               <option value="100g">g</option>
-              <option value="ml">100ml</option>
-              <option value=" quả">1 quả</option>
-              <option value="hộp">1 hộp</option>
-              <option value="ly">1 ly</option>
-              <option value="muỗng">1 muỗng</option>
-              <option value="bát">1 bát</option>
-              <option value="tô">1 tô</option>
-              <option value="lát">1 lát</option>
-              <option value="phần">1 phần</option>
+              <option value="100ml">ml</option>
+              <option value="1 quả">1 quả</option>
+              <option value="1 hộp">1 hộp</option>
+              <option value="1 ly">1 ly</option>
+              <option value="1 muỗng">1 muỗng</option>
+              <option value="1 bát">1 bát</option>
+              <option value="1 tô">1 tô</option>
+              <option value="1 lát">1 lát</option>
+              <option value="1 phần">1 phần</option>
             </select>
             <button type="submit" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold transition">+ Thêm</button>
           </div>
@@ -524,10 +525,16 @@
     }
 
     const UNIT_OPTIONS = ['100g', '100ml', '1 quả', '1 hộp', '1 ly', '1 muỗng', '1 bát', '1 tô', '1 lát', '1 phần'];
-    function buildUnitOptionsHtml(selectedUnit) {
+    function buildUnitOptionsHtml(selectedUnit, shortLabels = false) {
       const cur = String(selectedUnit || '100g').trim() || '100g';
       const opts = UNIT_OPTIONS.includes(cur) ? UNIT_OPTIONS : [cur, ...UNIT_OPTIONS];
-      return opts.map(u => `<option value="${escapeHtml(u)}" ${u === cur ? 'selected' : ''}>${escapeHtml(u)}</option>`).join('');
+      const lbl = (u) => {
+        if (!shortLabels) return u;
+        if (u === '100g') return 'g';
+        if (u === '100ml') return 'ml';
+        return u;
+      };
+      return opts.map(u => `<option value="${escapeHtml(u)}" ${u === cur ? 'selected' : ''}>${escapeHtml(lbl(u))}</option>`).join('');
     }
     const TRASH_ICON = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14zM10 11v6M14 11v6"/></svg>';
 
@@ -781,7 +788,7 @@
       const u = String(unitVal || '100g').trim() || '100g';
       const unitSel = document.getElementById('entryUnitSelect');
       if (unitSel) {
-        unitSel.innerHTML = buildUnitOptionsHtml(u);
+        unitSel.innerHTML = buildUnitOptionsHtml(u, true);
         unitSel.value = u;
       }
       const suffix = document.getElementById('qtySuffixLbl');
@@ -803,7 +810,7 @@
       if (gramInp) {
         const cur = Number(gramInp.value) || 0;
         if (!is100 && cur >= 20) gramInp.value = 1;
-        if (is100 && cur > 0 && cur <= 10) gramInp.value = 150;
+        if (is100 && cur > 0 && cur <= 10) gramInp.value = 100;
       }
     }
 
