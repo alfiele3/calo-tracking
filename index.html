@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#f1f5f9" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -17,11 +17,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
+    html, body {
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+    }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #f1f5f9;
       color: #0f172a;
       -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    button, a, input, select, textarea, label {
+      touch-action: manipulation;
     }
     .garmin-card {
       background: #ffffff;
@@ -67,17 +75,17 @@
     <!-- Top Header -->
     <header class="flex items-center justify-between gap-2 mb-4">
       <div class="flex items-center gap-1.5 min-w-0">
-        <h1 class="text-[17px] font-bold tracking-tight text-slate-900 whitespace-nowrap">MacroTrack</h1>
+        <h1 class="text-[16px] font-bold tracking-tight text-slate-900 whitespace-nowrap">MacroTrack</h1>
         <button type="button" id="syncBadgeBtn" class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 transition whitespace-nowrap">Lưu máy</button>
       </div>
       <div class="flex items-center gap-0.5 bg-white border border-slate-200 shadow-sm rounded-xl p-0.5 shrink-0">
-        <button id="prevDayBtn" class="w-6 h-7 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 text-sm" aria-label="Ngày trước">&lsaquo;</button>
+        <button id="prevDayBtn" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 active:bg-slate-200 text-xl font-bold leading-none select-none shrink-0" aria-label="Ngày trước">&lsaquo;</button>
         <div class="relative flex items-center gap-1 px-1 py-1 cursor-pointer">
           <span id="weekdayBadge" class="text-[11px] font-bold text-sky-700 whitespace-nowrap"></span>
           <span id="dateDisplayText" class="text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">29/12/2026</span>
           <input id="datePicker" type="date" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Chọn ngày" />
         </div>
-        <button id="nextDayBtn" class="w-6 h-7 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 text-sm" aria-label="Ngày sau">&rsaquo;</button>
+        <button id="nextDayBtn" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 active:bg-slate-200 text-xl font-bold leading-none select-none shrink-0" aria-label="Ngày sau">&rsaquo;</button>
       </div>
     </header>
 
@@ -231,9 +239,9 @@
           <button type="button" data-range="1y" class="range-tab py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition">1 năm</button>
         </div>
         <div class="flex items-center justify-between px-1">
-          <button type="button" id="rangePrevBtn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 font-bold">&lsaquo;</button>
+          <button type="button" id="rangePrevBtn" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 active:bg-slate-300 flex items-center justify-center text-slate-700 text-xl font-bold leading-none select-none shrink-0">&lsaquo;</button>
           <span id="rangeLabelText" class="text-sm font-bold text-slate-900 tabular-nums">--</span>
-          <button type="button" id="rangeNextBtn" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 font-bold">&rsaquo;</button>
+          <button type="button" id="rangeNextBtn" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 active:bg-slate-300 flex items-center justify-center text-slate-700 text-xl font-bold leading-none select-none shrink-0">&rsaquo;</button>
         </div>
       </div>
 
@@ -2791,6 +2799,11 @@ Chỉ trả về JSON mảng hợp lệ:
         updateSyncBadge('Đã đồng bộ', true);
       }
     }
+  
+    // Lock pinch-to-zoom on iOS Safari (double-tap zoom is already disabled via touch-action: manipulation)
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
   </script>
 </body>
 </html>
