@@ -20,13 +20,20 @@
     html, body {
       touch-action: manipulation;
       -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
+      width: 100%;
+      max-width: 100%;
+      overscroll-behavior-x: none;
+      margin: 0;
+      padding: 0;
     }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #f1f5f9;
       color: #0f172a;
       -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
+      overscroll-behavior: none;
+      position: relative;
     }
     button, a, input, select, textarea, label {
       touch-action: manipulation;
@@ -71,7 +78,7 @@
 </head>
 <body class="min-h-screen antialiased">
   <!-- Main Mobile Vertical Column (Garmin Connect iPhone feel) -->
-  <div class="max-w-md mx-auto px-4 pt-4 pb-28">
+  <div class="w-full max-w-md mx-auto px-4 pt-4 pb-28 overflow-x-hidden">
     <!-- Top Header -->
     <header class="flex items-center justify-between gap-2 mb-4">
       <div class="flex items-center gap-1.5 min-w-0">
@@ -132,42 +139,42 @@
         </div>
 
         <!-- 6-nutrient strip (3 x 2 clean grid) -->
-        <div class="grid grid-cols-3 gap-x-3 gap-y-2.5 mt-4 pt-3 border-t border-slate-100 text-center">
-          <div>
-            <div class="text-[10px] text-violet-600 font-semibold">Protein</div>
-            <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5"><span id="proTotal">0</span>g</div>
-            <div class="h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="proBar" class="h-full bg-violet-500 rounded-full" style="width:0%"></div></div>
-            <div id="proMiniGoal" class="text-[9px] text-slate-500 mt-0.5">/160g</div>
+        <div class="grid grid-cols-3 gap-x-3 gap-y-3 mt-4 pt-3.5 border-t border-slate-100 text-center">
+          <div class="min-w-0 overflow-hidden">
+            <div class="text-[11px] text-violet-600 font-semibold">Protein</div>
+            <div class="text-[19px] font-extrabold text-slate-900 tabular-nums leading-tight mt-0.5 truncate"><span id="proTotal">0</span><span class="text-xs font-semibold text-slate-500 ml-0.5">g</span></div>
+            <div class="h-2 bg-slate-200 rounded-full mt-1.5 overflow-hidden"><div id="proBar" class="h-full bg-violet-500 rounded-full" style="width:0%"></div></div>
+            <div id="proMiniGoal" class="text-[11px] font-medium text-slate-500 mt-1">/160g</div>
           </div>
-          <div>
-            <div class="text-[10px] text-cyan-600 font-semibold">Carb</div>
-            <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5"><span id="carbTotal">0</span>g</div>
-            <div class="h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="carbBar" class="h-full bg-cyan-500 rounded-full" style="width:0%"></div></div>
-            <div id="carbMiniGoal" class="text-[9px] text-slate-500 mt-0.5">/220g</div>
+          <div class="min-w-0 overflow-hidden">
+            <div class="text-[11px] text-cyan-600 font-semibold">Carb</div>
+            <div class="text-[19px] font-extrabold text-slate-900 tabular-nums leading-tight mt-0.5 truncate"><span id="carbTotal">0</span><span class="text-xs font-semibold text-slate-500 ml-0.5">g</span></div>
+            <div class="h-2 bg-slate-200 rounded-full mt-1.5 overflow-hidden"><div id="carbBar" class="h-full bg-cyan-500 rounded-full" style="width:0%"></div></div>
+            <div id="carbMiniGoal" class="text-[11px] font-medium text-slate-500 mt-1">/220g</div>
           </div>
-          <div>
-            <div class="text-[10px] text-orange-600 font-semibold">Fat</div>
-            <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5"><span id="fatTotal">0</span>g</div>
-            <div class="h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="fatBar" class="h-full bg-orange-500 rounded-full" style="width:0%"></div></div>
-            <div id="fatMiniGoal" class="text-[9px] text-slate-500 mt-0.5">/70g</div>
+          <div class="min-w-0 overflow-hidden">
+            <div class="text-[11px] text-orange-600 font-semibold">Fat</div>
+            <div class="text-[19px] font-extrabold text-slate-900 tabular-nums leading-tight mt-0.5 truncate"><span id="fatTotal">0</span><span class="text-xs font-semibold text-slate-500 ml-0.5">g</span></div>
+            <div class="h-2 bg-slate-200 rounded-full mt-1.5 overflow-hidden"><div id="fatBar" class="h-full bg-orange-500 rounded-full" style="width:0%"></div></div>
+            <div id="fatMiniGoal" class="text-[11px] font-medium text-slate-500 mt-1">/70g</div>
           </div>
-          <div>
-            <div class="text-[10px] text-teal-600 font-semibold">Fiber</div>
-            <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5"><span id="fiberTotal">0</span>g</div>
-            <div class="h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="fiberBar" class="h-full bg-teal-500 rounded-full" style="width:0%"></div></div>
-            <div id="fiberMiniGoal" class="text-[9px] text-slate-500 mt-0.5">/28g</div>
+          <div class="min-w-0 overflow-hidden">
+            <div class="text-[11px] text-teal-600 font-semibold">Fiber</div>
+            <div class="text-[19px] font-extrabold text-slate-900 tabular-nums leading-tight mt-0.5 truncate"><span id="fiberTotal">0</span><span class="text-xs font-semibold text-slate-500 ml-0.5">g</span></div>
+            <div class="h-2 bg-slate-200 rounded-full mt-1.5 overflow-hidden"><div id="fiberBar" class="h-full bg-teal-500 rounded-full" style="width:0%"></div></div>
+            <div id="fiberMiniGoal" class="text-[11px] font-medium text-slate-500 mt-1">/28g</div>
           </div>
-          <div>
-            <div class="text-[10px] text-pink-600 font-semibold">Added Sugar</div>
-            <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5"><span id="addedSugarTotal">0</span>g</div>
-            <div class="h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="addedSugarBar" class="h-full bg-pink-500 rounded-full" style="width:0%"></div></div>
-            <div id="addedSugarMiniGoal" class="text-[9px] text-slate-500 mt-0.5">/25g</div>
+          <div class="min-w-0 overflow-hidden">
+            <div class="text-[11px] text-pink-600 font-semibold">Added Sugar</div>
+            <div class="text-[19px] font-extrabold text-slate-900 tabular-nums leading-tight mt-0.5 truncate"><span id="addedSugarTotal">0</span><span class="text-xs font-semibold text-slate-500 ml-0.5">g</span></div>
+            <div class="h-2 bg-slate-200 rounded-full mt-1.5 overflow-hidden"><div id="addedSugarBar" class="h-full bg-pink-500 rounded-full" style="width:0%"></div></div>
+            <div id="addedSugarMiniGoal" class="text-[11px] font-medium text-slate-500 mt-1">/25g</div>
           </div>
-          <div>
-            <div class="text-[10px] text-rose-600 font-semibold">Sat Fat</div>
-            <div class="text-xs font-bold text-slate-900 tabular-nums mt-0.5"><span id="satFatTotal">0</span>g</div>
-            <div class="h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden"><div id="satFatBar" class="h-full bg-rose-500 rounded-full" style="width:0%"></div></div>
-            <div id="satFatMiniGoal" class="text-[9px] text-slate-500 mt-0.5">/20g</div>
+          <div class="min-w-0 overflow-hidden">
+            <div class="text-[11px] text-rose-600 font-semibold">Sat Fat</div>
+            <div class="text-[19px] font-extrabold text-slate-900 tabular-nums leading-tight mt-0.5 truncate"><span id="satFatTotal">0</span><span class="text-xs font-semibold text-slate-500 ml-0.5">g</span></div>
+            <div class="h-2 bg-slate-200 rounded-full mt-1.5 overflow-hidden"><div id="satFatBar" class="h-full bg-rose-500 rounded-full" style="width:0%"></div></div>
+            <div id="satFatMiniGoal" class="text-[11px] font-medium text-slate-500 mt-1">/20g</div>
           </div>
         </div>
       </div>
