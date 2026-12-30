@@ -3342,7 +3342,6 @@ Chỉ trả về JSON hợp lệ:
           if (!sel) return;
           sel.value = btn.getAttribute('data-quick-food');
           sel.dispatchEvent(new Event('change'));
-          showToast('Đã chọn ' + btn.textContent);
         });
       });
     }
@@ -3378,7 +3377,7 @@ Chỉ trả về JSON hợp lệ:
       if (sheetCfg.url) pushAllToSheet(false);
     });
 
-    // === AI Suggest Next Meal based on remaining macros ===
+    // === AI Suggest Next Meal based on remaining macros (structured JSON cards) ===
     document.getElementById('closeAiSuggestBtn')?.addEventListener('click', () => {
       document.getElementById('aiSuggestMealBox')?.classList.add('hidden');
     });
@@ -3394,7 +3393,7 @@ Chỉ trả về JSON hợp lệ:
       const btn = document.getElementById('aiSuggestMealBtn');
 
       if (remCal <= 50) {
-        content.innerHTML = `<strong class="text-emerald-700">Bạn đã đạt đủ mục tiêu calo hôm nay!</strong> Nên ưu tiên nước lọc, rau xanh hoặc dừng nạp thêm để giữ tiến độ.`;
+        content.innerHTML = `<div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-700 font-semibold">Bạn đã đạt đủ mục tiêu calo hôm nay. Nên ưu tiên nước lọc hoặc rau xanh.</div>`;
         box.classList.remove('hidden');
         return;
       }
@@ -3402,24 +3401,59 @@ Chỉ trả về JSON hợp lệ:
       btn.disabled = true;
       btn.textContent = 'Đang gợi ý bữa ăn...';
       const apiKey = getSavedApiKey();
+
+      function renderSuggestionCards(meals) {
+        const headerHtml = `
+          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/80 mb-2">
+            <span class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Còn lại hôm nay</span>
+            <span class="text-[11px] font-bold text-sky-700 tabular-nums">${remCal} kcal · ${remPro}P · ${remCarb}C · ${remFat}F</span>
+          </div>`;
+        const cardsHtml = meals.map((m, idx) => {
+          const itemsHtml = Array.isArray(m.items) && m.items.length
+            ? `<div class="flex flex-wrap gap-1 mt-1.5">${m.items.map(it => `<span class="text-[10.5px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">${escapeHtml(String(it))}</span>`).join('')}</div>`
+            : '';
+          return `
+            <div class="rounded-xl bg-white border border-slate-200 p-2.5 shadow-sm">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-xs font-bold text-slate-900 leading-snug">${idx + 1}. ${escapeHtml(String(m.title || 'Bữa ăn gợi ý'))}</div>
+                <span class="shrink-0 text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md tabular-nums">~${Math.round(Number(m.cal) || 0)} kcal</span>
+              </div>
+              ${itemsHtml}
+              <div class="flex items-center gap-2.5 mt-2 pt-1.5 border-t border-slate-100 text-[11px] tabular-nums">
+                <span class="text-violet-600 font-semibold">Pro ${round1(m.pro || 0)}g</span>
+                <span class="text-cyan-600 font-semibold">Carb ${round1(m.carb || 0)}g</span>
+                <span class="text-orange-600 font-semibold">Fat ${round1(m.fat || 0)}g</span>
+              </div>
+            </div>`;
+        }).join('');
+        content.innerHTML = headerHtml + `<div class="space-y-2">${cardsHtml}</div>`;
+        box.classList.remove('hidden');
+      }
+
       try {
         if (apiKey) {
-          const prompt = `Người dùng đang theo dõi dinh dưỡng tập gym. Mục tiêu còn lại hôm nay: khoảng ${remCal} kcal, Protein còn ${remPro}g, Carb còn ${remCarb}g, Fat còn ${remFat}g.
-Hãy gợi ý 2-3 lựa chọn bữa ăn/món Việt Nam dễ kiếm, thực tế kèm khối lượng (g) và ước lượng kcal/Protein khớp nhất. Trình bày ngắn gọn, rõ ràng bằng tiếng Việt.`;
+          const prompt = `Người dùng đang theo dõi dinh dưỡng tập gym. Mục tiêu còn lại hôm nay: khoảng ${remCal} kcal, Protein ${remPro}g, Carb ${remCarb}g, Fat ${remFat}g.
+Gợi ý đúng 3 lựa chọn bữa ăn Việt Nam dễ kiếm, thực tế và khớp nhất với macro còn lại.
+Chỉ trả về JSON hợp lệ theo cấu trúc sau (không thêm markdown):
+{"meals":[{"title":"Tên món ngắn gọn","items":["Thành phần 1 (g)","Thành phần 2 (g)"],"cal":số_kcal,"pro":số_gram_protein,"carb":số_gram_carb,"fat":số_gram_fat}]}`;
           const modelsToTry = Array.from(new Set([getSavedModel(), 'gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']));
           for (const m of modelsToTry) {
             const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-              body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: 'application/json' }
+              })
             });
             if (res.ok) {
               saveModel(m);
               const data = await res.json();
-              const text = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
-              if (text) {
-                content.innerHTML = `<div class="text-[11px] font-bold text-sky-700 mb-1">Còn lại: ${remCal} kcal · ${remPro}g P · ${remCarb}g C · ${remFat}g F</div><div>${escapeHtml(text).replace(/\n/g, '<br>')}</div>`;
-                box.classList.remove('hidden');
+              const raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+              const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+              const parsed = JSON.parse(cleaned);
+              if (parsed && Array.isArray(parsed.meals) && parsed.meals.length > 0) {
+                renderSuggestionCards(parsed.meals.slice(0, 3));
                 return;
               }
             }
@@ -3429,10 +3463,18 @@ Hãy gợi ý 2-3 lựa chọn bữa ăn/món Việt Nam dễ kiếm, thực t�
         const sortedByPro = [...state.foods].filter(f => f.cal > 0).sort((a, b) => (b.pro / b.cal) - (a.pro / a.cal));
         const pick = sortedByPro[0];
         const qtyTxt = pick ? (isPer100Unit(pick.unit) ? `${Math.max(50, Math.round((remCal * 0.6 / pick.cal) * 100 / 10) * 10)}g` : `1–2 ${pick.unit}`) : '150g';
-        content.innerHTML = `<div class="text-[11px] font-bold text-sky-700 mb-1">Còn lại: ${remCal} kcal · ${remPro}g P · ${remCarb}g C · ${remFat}g F</div><div>Gợi ý nhanh từ bảng thực phẩm: ưu tiên <strong>${escapeHtml(pick ? pick.name : 'Ức gà')} (${qtyTxt})</strong> để bù đạm, kèm rau xanh và tinh bột vừa đủ theo calo còn lại.</div>`;
-        box.classList.remove('hidden');
+        renderSuggestionCards([
+          {
+            title: pick ? pick.name : 'Ức gà áp chảo & rau xanh',
+            items: [pick ? `${pick.name} ${qtyTxt}` : 'Ức gà 150g', 'Rau xanh luộc 150g'],
+            cal: Math.round(remCal * 0.8),
+            pro: remPro,
+            carb: Math.round(remCarb * 0.6),
+            fat: Math.round(remFat * 0.5)
+          }
+        ]);
       } catch (err) {
-        content.textContent = `Còn lại khoảng ${remCal} kcal (${remPro}g Protein). Chưa gọi được AI, hãy thử lại sau.`;
+        content.innerHTML = `<div class="text-xs text-slate-600">Chưa gọi được AI. Còn lại khoảng <strong>${remCal} kcal · ${remPro}g Protein</strong>.</div>`;
         box.classList.remove('hidden');
       } finally {
         btn.disabled = false;
