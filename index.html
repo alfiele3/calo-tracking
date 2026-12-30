@@ -80,19 +80,23 @@
   <!-- Main Mobile Vertical Column (Garmin Connect iPhone feel) -->
   <div class="w-full max-w-md mx-auto px-4 pt-4 pb-28 overflow-x-hidden">
     <!-- Top Header -->
-    <header class="flex items-center justify-between gap-2 mb-4">
+    <header class="flex items-center justify-between gap-2 mb-4 min-h-[44px]">
       <div class="flex items-center gap-1.5 min-w-0">
         <h1 class="text-[16px] font-bold tracking-tight text-slate-900 whitespace-nowrap">MacroTrack</h1>
         <button type="button" id="syncBadgeBtn" class="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 transition whitespace-nowrap">Lưu máy</button>
       </div>
-      <div class="flex items-center gap-0.5 bg-white border border-slate-200 shadow-sm rounded-xl p-0.5 shrink-0">
-        <button id="prevDayBtn" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 active:bg-slate-200 text-xl font-bold leading-none select-none shrink-0" aria-label="Ngày trước">&lsaquo;</button>
-        <div class="relative flex items-center gap-1 px-1 py-1 cursor-pointer">
-          <span id="weekdayBadge" class="text-[11px] font-bold text-sky-700 whitespace-nowrap"></span>
-          <span id="dateDisplayText" class="text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">29/12/2026</span>
+      <div id="dateNavPill" class="flex items-center bg-white border border-slate-200 shadow-sm rounded-xl p-0.5 shrink-0">
+        <button type="button" id="prevDayBtn" class="relative z-10 w-11 h-11 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 active:bg-slate-200 select-none shrink-0 cursor-pointer" aria-label="Ngày trước">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="relative flex items-center justify-center gap-1 px-1 py-2 overflow-hidden cursor-pointer">
+          <span id="weekdayBadge" class="text-[11px] font-bold text-sky-700 whitespace-nowrap pointer-events-none"></span>
+          <span id="dateDisplayText" class="text-[11.5px] font-semibold text-slate-900 tabular-nums whitespace-nowrap pointer-events-none">29/12/2026</span>
           <input id="datePicker" type="date" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="Chọn ngày" />
         </div>
-        <button id="nextDayBtn" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 active:bg-slate-200 text-xl font-bold leading-none select-none shrink-0" aria-label="Ngày sau">&rsaquo;</button>
+        <button type="button" id="nextDayBtn" class="relative z-10 w-11 h-11 flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 active:bg-slate-200 select-none shrink-0 cursor-pointer" aria-label="Ngày sau">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
       </div>
     </header>
 
@@ -186,15 +190,16 @@
           <span id="previewBadge" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">0 kcal · 0g P</span>
         </div>
         <form id="addEntryForm" class="space-y-2.5">
-          <div class="grid grid-cols-3 gap-2">
-            <select id="mealSelect" class="col-span-1 px-2.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-400">
+          <div class="grid grid-cols-12 gap-2">
+            <select id="mealSelect" class="col-span-4 px-2 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-400">
               <option value="Sáng">Sáng</option>
               <option value="Trưa">Trưa</option>
               <option value="Chiều / Trước tập">Chiều</option>
               <option value="Tối">Tối</option>
               <option value="Phụ">Phụ</option>
             </select>
-            <select id="foodSelect" class="col-span-2 px-2.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-400"></select>
+            <input id="entryTimeInput" type="time" aria-label="Giờ ăn" class="col-span-3 px-1.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold text-slate-900 tabular-nums focus:outline-none focus:border-sky-400" />
+            <select id="foodSelect" class="col-span-5 px-2 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-400"></select>
           </div>
           <div class="flex items-center gap-2">
             <div class="relative flex-1">
@@ -435,12 +440,65 @@
 
     <!-- TAB 5: CÀI ĐẶT (Mục tiêu, Gemini API Key, Đồng bộ Google Sheets) -->
     <section id="tab-goals" class="hidden space-y-3.5">
+      <!-- Body Profile & AI Goal Calculator -->
+      <div class="garmin-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-sky-700">Hồ sơ cơ thể &amp; AI tính mục tiêu</h2>
+          <span class="text-[10px] text-slate-400">Tuỳ chọn</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">Tuổi</label>
+            <input id="profileAge" type="number" min="10" max="100" placeholder="28" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">Giới tính</label>
+            <select id="profileGender" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-medium text-slate-900">
+              <option value="male">Nam</option>
+              <option value="female">Nữ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">Chiều cao (cm)</label>
+            <input id="profileHeight" type="number" min="100" max="240" placeholder="170" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">Cân nặng (kg)</label>
+            <input id="profileWeight" type="number" min="25" max="250" step="0.5" placeholder="68" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">Tập luyện</label>
+            <select id="profileActivity" class="w-full px-2 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-900">
+              <option value="sedentary">Ít vận động</option>
+              <option value="light">Nhẹ (1–3 buổi/tuần)</option>
+              <option value="moderate" selected>Vừa (3–5 buổi/tuần)</option>
+              <option value="active">Nặng (6–7 buổi/tuần)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">Mục tiêu cân nặng</label>
+            <select id="profileGoalType" class="w-full px-2 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-900">
+              <option value="cut">Giảm mỡ</option>
+              <option value="maintain">Duy trì</option>
+              <option value="bulk">Tăng cơ</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" id="aiCalcGoalsBtn" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-xs font-bold transition">AI tính mục tiêu hằng ngày</button>
+        <div id="aiGoalsPreview" class="hidden rounded-xl bg-sky-50 border border-sky-200 p-3 space-y-2">
+          <div id="aiGoalsPreviewText" class="text-xs text-slate-800 leading-relaxed"></div>
+          <div class="flex gap-2">
+            <button type="button" id="applyAiGoalsBtn" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Áp dụng</button>
+            <button type="button" id="dismissAiGoalsBtn" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-xs font-medium">Bỏ qua</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Daily Goals -->
       <div class="garmin-card p-4 space-y-3">
-        <div>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Mục tiêu hằng ngày</h2>
-          <p class="text-[11px] text-slate-500 mt-0.5">Dùng để đánh giá Thiếu / Đủ / Thừa ở màn Thống kê.</p>
-        </div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Mục tiêu hằng ngày</h2>
         <form id="goalsForm" class="space-y-3">
           <div>
             <label class="block text-[11px] text-slate-500 mb-1">Calo (kcal)</label>
@@ -474,17 +532,15 @@
               <input id="goalSatFatInput" type="number" min="0" step="1" required class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-sm font-semibold text-slate-900" />
             </div>
           </div>
-          <div class="flex items-center justify-between pt-1">
+          <div class="pt-1">
             <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Lưu mục tiêu</button>
-            <span id="goalMacroCheck" class="text-[11px] text-slate-500"></span>
           </div>
         </form>
       </div>
 
-      <!-- Gemini API Key (1-tap auto scan) -->
+      <!-- Gemini API Key -->
       <div class="garmin-card p-4 space-y-2.5">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Nhận diện ảnh tự động (Gemini AI)</h2>
-        <p class="text-[11px] text-slate-500">Dán Gemini API Key cá nhân (chỉ lưu trên trình duyệt của bạn, không gắn cứng lên GitHub) để mỗi khi bấm <strong>Chụp ảnh</strong> app tự động phân tích món ăn ngay.</p>
+        <label for="apiKeyInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700">API Gemini</label>
         <div class="flex gap-2">
           <input id="apiKeyInput" type="password" placeholder="Dán Gemini API Key..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900" />
           <button type="button" id="saveApiKeyBtn" class="px-3 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">Lưu</button>
@@ -496,10 +552,9 @@
 
       <!-- Google Sheets Sync -->
       <div class="garmin-card p-4 space-y-2.5">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Đồng bộ Google Sheets</h2>
-        <p class="text-[11px] text-slate-500">Dán link Web App từ <code>Code.gs</code>. Bấm <b>Lưu &amp; Đồng bộ</b> để đồng bộ toàn bộ dữ liệu từ app sang Google Sheets (cập nhật bảng &amp; biểu đồ).</p>
+        <label for="sheetUrlInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700">Link đồng bộ Google Sheets</label>
         <input id="sheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900" />
-        <input id="sheetTokenInput" type="password" placeholder="Mã PIN / Token (ví dụ: 123456)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900" />
+        <input id="sheetTokenInput" type="password" placeholder="Mã PIN / Token (nếu có)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900" />
         <div class="flex gap-2 pt-1">
           <button type="button" id="saveAndPullSheetBtn" class="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Lưu &amp; Đồng bộ</button>
           <button type="button" id="pullOnlySheetBtn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Tải về</button>
@@ -575,14 +630,18 @@
             <input id="editEntryName" type="text" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-3 gap-2">
           <div>
             <label class="block text-[10px] font-semibold text-slate-500 mb-1">Số lượng</label>
-            <input id="editEntryGrams" type="number" min="0.1" step="any" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold text-slate-900 tabular-nums" />
+            <input id="editEntryGrams" type="number" min="0.1" step="any" class="w-full px-2 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold text-slate-900 tabular-nums" />
           </div>
           <div>
             <label class="block text-[10px] font-semibold text-slate-500 mb-1">Đơn vị</label>
-            <select id="editEntryUnit" class="w-full px-2 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900"></select>
+            <select id="editEntryUnit" class="w-full px-1.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900"></select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-1">Giờ ăn</label>
+            <input id="editEntryTime" type="time" class="w-full px-1.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold text-slate-900 tabular-nums" />
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2 pt-0.5">
@@ -622,6 +681,77 @@
         <div class="flex items-center gap-2">
           <button type="button" id="cancelEditEntryBtn" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-medium text-slate-700">Huỷ</button>
           <button type="button" id="saveEditEntryBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white">Lưu thay đổi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Add Food Modal (tab Thực phẩm -> Thêm món) -->
+  <div id="addFoodModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="garmin-card p-4 max-w-sm w-full shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Thêm món thực phẩm mới</h3>
+        <button type="button" id="closeAddFoodModalBtn" class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 text-lg leading-none">×</button>
+      </div>
+      <div class="space-y-2.5">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="block text-[10px] font-semibold text-slate-500 mb-1">Tên món</label>
+            <input id="newFoodName" type="text" placeholder="Ví dụ: Phở bò, Sữa tươi..." class="w-full px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 mb-1">Đơn vị</label>
+            <select id="newFoodUnit" class="w-full px-1.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900">
+              <option value="100g">100g</option>
+              <option value="100ml">100ml</option>
+              <option value="1 quả">1 quả</option>
+              <option value="1 hộp">1 hộp</option>
+              <option value="1 ly">1 ly</option>
+              <option value="1 muỗng">1 muỗng</option>
+              <option value="1 bát">1 bát</option>
+              <option value="1 tô">1 tô</option>
+              <option value="1 lát">1 lát</option>
+              <option value="1 phần">1 phần</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-0.5">
+          <div>
+            <label class="block text-[10px] font-semibold text-emerald-700 mb-1">Calo (kcal)</label>
+            <input id="newFoodCal" type="number" min="0" step="1" value="0" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-blue-600 mb-1">Protein (g)</label>
+            <input id="newFoodPro" type="number" min="0" step="0.1" value="0" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-amber-600 mb-1">Carb (g)</label>
+            <input id="newFoodCarb" type="number" min="0" step="0.1" value="0" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-rose-600 mb-1">Fat (g)</label>
+            <input id="newFoodFat" type="number" min="0" step="0.1" value="0" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-teal-600 mb-1">Fiber (g)</label>
+            <input id="newFoodFiber" type="number" min="0" step="0.1" value="0" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-pink-600 mb-1">Added Sugar (g)</label>
+            <input id="newFoodAddedSugar" type="number" min="0" step="0.1" value="0" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-orange-600 mb-1">Sat Fat (g)</label>
+            <input id="newFoodSatFat" type="number" min="0" step="0.1" value="0" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 tabular-nums" />
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" id="aiCalcNewFoodBtn" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-xs font-bold text-white transition">AI tính</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="cancelAddFoodModalBtn" class="px-3.5 py-2 rounded-xl bg-slate-100 text-xs font-medium text-slate-700">Huỷ</button>
+          <button type="button" id="saveAddFoodModalBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white">Thêm món</button>
         </div>
       </div>
     </div>
@@ -1038,13 +1168,19 @@
       }, { cal: 0, pro: 0, carb: 0, fat: 0, fiber: 0, sugar: 0, addedSugar: 0, satFat: 0 });
     }
 
-    function createLogItem(meal, food, grams) {
+    function getCurrentTimeHHMM() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function createLogItem(meal, food, grams, mealTime) {
       const g = Math.max(0.1, Number(grams) || (isPer100Unit(food.unit) ? 100 : 1));
       const factor = isPer100Unit(food.unit) ? (g / 100) : g;
       const entry = {
         uid: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         date: currentDate,
         meal,
+        time: (mealTime && /^\d{2}:\d{2}$/.test(mealTime)) ? mealTime : getCurrentTimeHHMM(),
         foodId: food.id,
         name: food.name,
         unit: food.unit || '100g',
@@ -1195,6 +1331,7 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(e.name)}</span>
                 <span class="text-[11px] text-slate-500">${e.grams}${isPer100Unit(e.unit) ? 'g' : ' × ' + escapeHtml(e.unit || '')}</span>
+                ${e.time ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 tabular-nums">${escapeHtml(e.time)}</span>` : ''}
               </div>
               <div class="text-[11px] text-slate-500 mt-1 tabular-nums">
                 <strong class="text-emerald-600">${Math.round(e.cal)} kcal</strong> · Protein ${round1(e.pro)} · Carb ${round1(e.carb)} · Fat ${round1(e.fat)} · Fiber ${round1(e.fiber || 0)} · AddSug ${round1(e.addedSugar || 0)} · SatFat ${round1(e.satFat || 0)}
@@ -1277,6 +1414,7 @@
         satFat: Number(entry.satFat) || 0
       };
       document.getElementById('editEntryMeal').value = entry.meal || 'Phụ';
+      if (document.getElementById('editEntryTime')) document.getElementById('editEntryTime').value = entry.time || '';
       document.getElementById('editEntryName').value = entry.name || '';
       document.getElementById('editEntryGrams').value = baseQty;
       const unitSel = document.getElementById('editEntryUnit');
@@ -2226,9 +2364,20 @@ Chỉ trả về JSON mảng hợp lệ:
           }
         }
       });
+      const activeDatesForOver = dates.filter(d => getDayEntries(d).length > 0);
+      const overCalDays = activeDatesForOver.filter(d => Math.round(getDayTotals(d).cal) > (g.cal || 2000)).length;
+      const overColor = overCalDays > 0 ? 'text-rose-600' : 'text-emerald-600';
       document.getElementById('calorieAvgFooter').innerHTML = `
-        <div class="text-xl font-bold text-slate-900 tabular-nums">${Math.round(stats.avg.cal).toLocaleString('vi-VN')} <span class="text-xs font-medium text-slate-500">kcal</span></div>
-        <div class="text-xs text-slate-500">Lượng calo trung bình hàng ngày (${stats.activeDays} ngày có dữ liệu)</div>
+        <div class="flex items-end justify-between gap-2">
+          <div>
+            <div class="text-xl font-bold text-slate-900 tabular-nums">${Math.round(stats.avg.cal).toLocaleString('vi-VN')} <span class="text-xs font-medium text-slate-500">kcal</span></div>
+            <div class="text-xs text-slate-500">Trung bình hàng ngày (${stats.activeDays} ngày có dữ liệu)</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm font-bold tabular-nums ${overColor}">${overCalDays} / ${stats.activeDays} ngày</div>
+            <div class="text-[11px] text-slate-500">Số ngày ăn quá calo</div>
+          </div>
+        </div>
       `;
 
       // Daily breakdown (7d / 30d) OR Monthly breakdown (1y: recent months WITH data, max 12)
@@ -2276,6 +2425,100 @@ Chỉ trả về JSON mảng hợp lệ:
             `;
           }).join('');
         }
+      } else if (range === '30d') {
+        if (bdTitleEl) bdTitleEl.textContent = 'Phân tích theo tuần (chạm để mở)';
+        const r = 16;
+        const circ = 2 * Math.PI * r;
+        // Group days into Mon-Sun calendar weeks (latest week first)
+        const weekGroups = {};
+        dates.forEach(d => {
+          const p = d.split('-').map(Number);
+          const dtObj = new Date(p[0], p[1] - 1, p[2]);
+          const dayOfWeek = (dtObj.getDay() + 6) % 7; // Mon=0 .. Sun=6
+          const mon = new Date(p[0], p[1] - 1, p[2] - dayOfWeek);
+          const key = `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')}`;
+          if (!weekGroups[key]) weekGroups[key] = [];
+          weekGroups[key].push(d);
+        });
+        const weekKeys = Object.keys(weekGroups).sort().reverse();
+        document.getElementById('dailyBreakdownList').innerHTML = weekKeys.map((wk, wIdx) => {
+          const wDates = weekGroups[wk].sort().reverse();
+          const ws = computeAvgTotals(wDates);
+          const wAvg = Math.round(ws.avg.cal);
+          const wOver = wDates.filter(d => getDayEntries(d).length > 0 && Math.round(getDayTotals(d).cal) > (g.cal || 2000)).length;
+          const pct = g.cal > 0 ? Math.round((wAvg / g.cal) * 100) : 0;
+          const offset = circ * (1 - Math.min(1, Math.max(0, pct / 100)));
+          const stroke = pct > 105 ? '#f43f5e' : '#0ea5e9';
+          const first = wDates[wDates.length - 1].split('-').map(Number);
+          const last = wDates[0].split('-').map(Number);
+          const labelRange = `${String(first[2]).padStart(2, '0')}/${String(first[1]).padStart(2, '0')} – ${String(last[2]).padStart(2, '0')}/${String(last[1]).padStart(2, '0')}`;
+          const daysHtml = wDates.map(d => {
+            const dt = getDayTotals(d);
+            const cal = Math.round(dt.cal);
+            const dpct = g.cal > 0 ? Math.round((cal / g.cal) * 100) : 0;
+            const dOff = circ * (1 - Math.min(1, Math.max(0, dpct / 100)));
+            const dStroke = dpct > 105 ? '#f43f5e' : '#0ea5e9';
+            const pp = d.split('-').map(Number);
+            return `
+              <button type="button" data-jump-date="${d}" class="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 border-t border-slate-100 transition">
+                <div>
+                  <div class="text-xs font-bold text-slate-900">${formatWeekdayFull(d)}</div>
+                  <div class="text-[11px] text-slate-500 tabular-nums">${pp[2]}/${pp[1]} · ${dpct}%</div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <div class="text-xs font-bold text-slate-900 tabular-nums">${cal.toLocaleString('vi-VN')} <span class="text-[10px] font-normal text-slate-500">kcal</span></div>
+                  <svg viewBox="0 0 40 40" class="w-7 h-7 -rotate-90 shrink-0">
+                    <circle cx="20" cy="20" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="3.5" />
+                    <circle cx="20" cy="20" r="${r}" fill="none" stroke="${dStroke}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dOff.toFixed(1)}" />
+                  </svg>
+                </div>
+              </button>
+            `;
+          }).join('');
+          return `
+            <div class="garmin-card overflow-hidden">
+              <button type="button" data-week-toggle="${wIdx}" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 transition">
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                    <span>Tuần ${labelRange}</span>
+                    <span class="week-chev text-slate-400 text-xs transition-transform">▾</span>
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5 tabular-nums">${ws.activeDays} ngày · <span class="${wOver > 0 ? 'text-rose-600 font-semibold' : 'text-emerald-600'}">quá calo: ${wOver}</span></div>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <div class="text-right">
+                    <div class="text-sm font-bold text-slate-900 tabular-nums">${wAvg.toLocaleString('vi-VN')} <span class="text-[10px] font-normal text-slate-500">kcal/ngày</span></div>
+                  </div>
+                  <svg viewBox="0 0 40 40" class="w-9 h-9 -rotate-90 shrink-0">
+                    <circle cx="20" cy="20" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="3.5" />
+                    <circle cx="20" cy="20" r="${r}" fill="none" stroke="${stroke}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" />
+                  </svg>
+                </div>
+              </button>
+              <div class="hidden" data-week-body="${wIdx}">${daysHtml}</div>
+            </div>
+          `;
+        }).join('');
+        document.querySelectorAll('#dailyBreakdownList [data-week-toggle]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-week-toggle');
+            const body = document.querySelector(`#dailyBreakdownList [data-week-body="${id}"]`);
+            const chev = btn.querySelector('.week-chev');
+            if (body) {
+              const hidden = body.classList.toggle('hidden');
+              if (chev) chev.style.transform = hidden ? '' : 'rotate(180deg)';
+            }
+          });
+        });
+        document.querySelectorAll('#dailyBreakdownList [data-jump-date]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentDate = btn.getAttribute('data-jump-date');
+            document.getElementById('datePicker').value = currentDate;
+            updateWeekdayBadge();
+            renderSummary(); renderEntries();
+            switchTab('log');
+          });
+        });
       } else {
         if (bdTitleEl) bdTitleEl.textContent = 'Phân tích hàng ngày';
         const revDates = [...dates].reverse();
@@ -2333,10 +2576,8 @@ Chỉ trả về JSON mảng hợp lệ:
     }
 
     function updateMacroCalCheck() {
-      const p = Number(document.getElementById('goalProInput').value) || 0;
-      const c = Number(document.getElementById('goalCarbInput').value) || 0;
-      const f = Number(document.getElementById('goalFatInput').value) || 0;
-      document.getElementById('goalMacroCheck').textContent = `~${Math.round(p * 4 + c * 4 + f * 9)} kcal từ macro`;
+      const el = document.getElementById('goalMacroCheck');
+      if (el) el.textContent = '';
     }
 
     function updateApiKeyStatus() {
@@ -2353,6 +2594,8 @@ Chỉ trả về JSON mảng hợp lệ:
       ['log', 'trends', 'scan', 'foods', 'goals'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
       });
+      const datePill = document.getElementById('dateNavPill');
+      if (datePill) datePill.classList.toggle('hidden', tabName !== 'log');
       if (tabName === 'trends') renderCharts();
       if (tabName === 'foods') renderFoodTable();
       if (tabName === 'goals') updateGoalsForm();
@@ -2443,8 +2686,9 @@ Chỉ trả về JSON mảng hợp lệ:
       const food = state.foods.find(f => f.id === document.getElementById('foodSelect').value);
       const grams = Number(document.getElementById('gramInput').value);
       const chosenUnit = document.getElementById('entryUnitSelect')?.value || (food ? food.unit : '100g');
+      const mealTime = document.getElementById('entryTimeInput')?.value || getCurrentTimeHHMM();
       if (!food || !(grams > 0)) return;
-      const item = createLogItem(meal, { ...food, unit: chosenUnit }, grams);
+      const item = createLogItem(meal, { ...food, unit: chosenUnit }, grams, mealTime);
       state.logsDirty = true;
       saveState(); renderSummary(); renderEntries();
       if (sheetCfg.url) postToSheet({ action: 'addLog', item }).then(ok => { if (ok) { state.logsDirty = false; saveState(); } });
@@ -2492,10 +2736,66 @@ Chỉ trả về JSON mảng hợp lệ:
       }
     });
 
-    document.getElementById('addBlankRowBtn').addEventListener('click', () => {
-      state.foods.push(normalizeFood({ id: `custom_${Date.now()}`, name: 'Món mới', unit: '100g', cal: 100, pro: 10, carb: 0, fat: 0, fiber: 0, sugar: 0, addedSugar: 0, satFat: 0 }));
+    function openAddFoodModal() {
+      document.getElementById('newFoodName').value = '';
+      document.getElementById('newFoodUnit').value = '100g';
+      ['newFoodCal', 'newFoodPro', 'newFoodCarb', 'newFoodFat', 'newFoodFiber', 'newFoodAddedSugar', 'newFoodSatFat'].forEach(id => {
+        document.getElementById(id).value = 0;
+      });
+      document.getElementById('addFoodModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('newFoodName').focus(), 50);
+    }
+    function closeAddFoodModal() {
+      document.getElementById('addFoodModal').classList.add('hidden');
+    }
+    document.getElementById('addBlankRowBtn').addEventListener('click', openAddFoodModal);
+    document.getElementById('closeAddFoodModalBtn').addEventListener('click', closeAddFoodModal);
+    document.getElementById('cancelAddFoodModalBtn').addEventListener('click', closeAddFoodModal);
+    document.getElementById('aiCalcNewFoodBtn').addEventListener('click', async () => {
+      const name = document.getElementById('newFoodName').value.trim();
+      const unit = document.getElementById('newFoodUnit').value || '100g';
+      if (!name) { showToast('Hãy nhập tên món ăn trước'); return; }
+      const btn = document.getElementById('aiCalcNewFoodBtn');
+      btn.disabled = true; btn.textContent = 'Đang tính...';
+      try {
+        const res = await callAiEstimateFood(name, unit);
+        if (res) {
+          document.getElementById('newFoodCal').value = Math.round(res.cal || 0);
+          document.getElementById('newFoodPro').value = round1(res.pro || 0);
+          document.getElementById('newFoodCarb').value = round1(res.carb || 0);
+          document.getElementById('newFoodFat').value = round1(res.fat || 0);
+          document.getElementById('newFoodFiber').value = round1(res.fiber || 0);
+          document.getElementById('newFoodAddedSugar').value = round1(res.addedSugar || 0);
+          document.getElementById('newFoodSatFat').value = round1(res.satFat || 0);
+          showToast('AI đã điền dinh dưỡng');
+        }
+      } catch (err) {
+        showToast('Lỗi AI: ' + (err.message || err));
+      } finally {
+        btn.disabled = false; btn.textContent = 'AI tính';
+      }
+    });
+    document.getElementById('saveAddFoodModalBtn').addEventListener('click', () => {
+      const name = document.getElementById('newFoodName').value.trim();
+      if (!name) { showToast('Hãy nhập tên món ăn'); return; }
+      const newFood = normalizeFood({
+        id: `custom_${Date.now()}`,
+        name,
+        unit: document.getElementById('newFoodUnit').value || '100g',
+        cal: Math.max(0, Number(document.getElementById('newFoodCal').value) || 0),
+        pro: Math.max(0, Number(document.getElementById('newFoodPro').value) || 0),
+        carb: Math.max(0, Number(document.getElementById('newFoodCarb').value) || 0),
+        fat: Math.max(0, Number(document.getElementById('newFoodFat').value) || 0),
+        fiber: Math.max(0, Number(document.getElementById('newFoodFiber').value) || 0),
+        sugar: 0,
+        addedSugar: Math.max(0, Number(document.getElementById('newFoodAddedSugar').value) || 0),
+        satFat: Math.max(0, Number(document.getElementById('newFoodSatFat').value) || 0)
+      });
+      state.foods.push(newFood);
       saveState(); renderFoodSelect(); renderFoodTable(); renderManualPickList();
-      showToast('Đã thêm dòng mới');
+      closeAddFoodModal();
+      showToast(`Đã thêm ${name}`);
+      if (sheetCfg.url) postToSheet({ action: 'syncFoods', foods: state.foods });
     });
     document.getElementById('syncFoodsBtn').addEventListener('click', async () => {
       if (!sheetCfg.url) { switchTab('goals'); showToast('Hãy kết nối Sheets ở Cài đặt'); return; }
@@ -2735,6 +3035,7 @@ Chỉ trả về JSON mảng hợp lệ:
       list[idx] = {
         ...list[idx],
         meal: document.getElementById('editEntryMeal').value,
+        time: (document.getElementById('editEntryTime')?.value || list[idx].time || ''),
         name,
         grams,
         unit: document.getElementById('editEntryUnit').value || list[idx].unit || '100g',
@@ -2811,6 +3112,143 @@ Chỉ trả về JSON mảng hợp lệ:
     document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
     document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+
+    // === Initialize default meal time in Add Entry form ===
+    (function initEntryTime() {
+      const el = document.getElementById('entryTimeInput');
+      if (el && !el.value) el.value = getCurrentTimeHHMM();
+    })();
+
+    // === Body Profile & AI Daily Goal Calculator ===
+    const PROFILE_STORAGE_KEY = 'gym_calo_body_profile_v1';
+    let lastAiGoalsSuggestion = null;
+
+    function loadBodyProfile() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || '{}');
+        if (p.age && document.getElementById('profileAge')) document.getElementById('profileAge').value = p.age;
+        if (p.gender && document.getElementById('profileGender')) document.getElementById('profileGender').value = p.gender;
+        if (p.height && document.getElementById('profileHeight')) document.getElementById('profileHeight').value = p.height;
+        if (p.weight && document.getElementById('profileWeight')) document.getElementById('profileWeight').value = p.weight;
+        if (p.activity && document.getElementById('profileActivity')) document.getElementById('profileActivity').value = p.activity;
+        if (p.goalType && document.getElementById('profileGoalType')) document.getElementById('profileGoalType').value = p.goalType;
+      } catch (e) {}
+    }
+    loadBodyProfile();
+
+    function saveBodyProfile() {
+      const p = {
+        age: Number(document.getElementById('profileAge')?.value) || '',
+        gender: document.getElementById('profileGender')?.value || 'male',
+        height: Number(document.getElementById('profileHeight')?.value) || '',
+        weight: Number(document.getElementById('profileWeight')?.value) || '',
+        activity: document.getElementById('profileActivity')?.value || 'moderate',
+        goalType: document.getElementById('profileGoalType')?.value || 'cut'
+      };
+      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(p));
+      return p;
+    }
+
+    function calcGoalsFallback(p) {
+      const bmr = p.gender === 'female'
+        ? (10 * p.weight + 6.25 * p.height - 5 * p.age - 161)
+        : (10 * p.weight + 6.25 * p.height - 5 * p.age + 5);
+      const multMap = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725 };
+      const tdee = bmr * (multMap[p.activity] || 1.55);
+      let cal = tdee;
+      if (p.goalType === 'cut') cal = tdee - 400;
+      else if (p.goalType === 'bulk') cal = tdee + 300;
+      cal = Math.max(1200, Math.round(cal / 10) * 10);
+      const pro = Math.round(p.weight * (p.goalType === 'cut' ? 2.0 : 1.8));
+      const fat = Math.round((cal * 0.25) / 9);
+      const carb = Math.max(50, Math.round((cal - pro * 4 - fat * 9) / 4));
+      const fiber = Math.max(25, Math.round((cal / 1000) * 14));
+      return { cal, pro, carb, fat, fiber, addedSugar: 25, satFat: 20, note: 'Tính theo công thức Mifflin-St Jeor (tự động dự phòng khi chưa dùng API AI).' };
+    }
+
+    document.getElementById('aiCalcGoalsBtn')?.addEventListener('click', async () => {
+      const p = saveBodyProfile();
+      if (!(p.age > 0 && p.height > 0 && p.weight > 0)) {
+        showToast('Hãy nhập đủ Tuổi, Chiều cao và Cân nặng');
+        return;
+      }
+      const btn = document.getElementById('aiCalcGoalsBtn');
+      btn.disabled = true; btn.textContent = 'Đang tính mục tiêu...';
+      const apiKey = getSavedApiKey();
+      let suggestion = null;
+      try {
+        if (apiKey) {
+          const actLabel = { sedentary: 'ít vận động', light: 'tập nhẹ 1-3 buổi/tuần', moderate: 'tập vừa 3-5 buổi/tuần', active: 'tập nặng 6-7 buổi/tuần' }[p.activity] || 'tập vừa';
+          const goalLabel = { cut: 'giảm mỡ giữ cơ', maintain: 'duy trì cân nặng', bulk: 'tăng cơ' }[p.goalType] || 'duy trì';
+          const prompt = `Tính mục tiêu dinh dưỡng hàng ngày cho người: giới tính ${p.gender === 'female' ? 'Nữ' : 'Nam'}, ${p.age} tuổi, cao ${p.height}cm, nặng ${p.weight}kg, ${actLabel}, mục tiêu ${goalLabel}.
+Chỉ trả về JSON hợp lệ:
+{"cal": số_kcal, "pro": gram_protein, "carb": gram_carb, "fat": gram_fat, "fiber": gram_fiber, "addedSugar": gram_added_sugar_toi_da, "satFat": gram_sat_fat_toi_da, "note": "giải thích ngắn gọn 1 câu tiếng Việt"}`;
+          const modelsToTry = Array.from(new Set([getSavedModel(), 'gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.8-flash']));
+          for (const m of modelsToTry) {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { responseMimeType: 'application/json' }
+              })
+            });
+            if (res.ok) {
+              saveModel(m);
+              const data = await res.json();
+              const raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}').trim();
+              const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+              const obj = JSON.parse(cleaned);
+              suggestion = {
+                cal: Math.max(1000, Math.round(Number(obj.cal) || 2000)),
+                pro: Math.max(0, Math.round(Number(obj.pro) || 120)),
+                carb: Math.max(0, Math.round(Number(obj.carb) || 200)),
+                fat: Math.max(0, Math.round(Number(obj.fat) || 60)),
+                fiber: Math.max(0, Math.round(Number(obj.fiber) || 28)),
+                addedSugar: Math.max(0, Math.round(Number(obj.addedSugar) || 25)),
+                satFat: Math.max(0, Math.round(Number(obj.satFat) || 20)),
+                note: String(obj.note || 'Đề xuất từ Gemini AI.')
+              };
+              break;
+            }
+          }
+        }
+        if (!suggestion) suggestion = calcGoalsFallback(p);
+        lastAiGoalsSuggestion = suggestion;
+        const preview = document.getElementById('aiGoalsPreview');
+        const txt = document.getElementById('aiGoalsPreviewText');
+        if (txt && preview) {
+          txt.innerHTML = `<strong>${suggestion.cal} kcal</strong> · Protein <b>${suggestion.pro}g</b> · Carb <b>${suggestion.carb}g</b> · Fat <b>${suggestion.fat}g</b> · Fiber <b>${suggestion.fiber}g</b> · Added Sugar ≤<b>${suggestion.addedSugar}g</b> · Sat Fat ≤<b>${suggestion.satFat}g</b><div class="text-[11px] text-slate-600 mt-1">${escapeHtml(suggestion.note)}</div>`;
+          preview.classList.remove('hidden');
+        }
+      } catch (err) {
+        const fb = calcGoalsFallback(p);
+        lastAiGoalsSuggestion = fb;
+        document.getElementById('aiGoalsPreviewText').innerHTML = `<strong>${fb.cal} kcal</strong> · Protein <b>${fb.pro}g</b> · Carb <b>${fb.carb}g</b> · Fat <b>${fb.fat}g</b> · Fiber <b>${fb.fiber}g</b><div class="text-[11px] text-slate-600 mt-1">${escapeHtml(fb.note)}</div>`;
+        document.getElementById('aiGoalsPreview').classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.textContent = 'AI tính mục tiêu hằng ngày';
+      }
+    });
+
+    document.getElementById('applyAiGoalsBtn')?.addEventListener('click', () => {
+      if (!lastAiGoalsSuggestion) return;
+      const s = lastAiGoalsSuggestion;
+      document.getElementById('goalCalInput').value = s.cal;
+      document.getElementById('goalProInput').value = s.pro;
+      document.getElementById('goalCarbInput').value = s.carb;
+      document.getElementById('goalFatInput').value = s.fat;
+      document.getElementById('goalFiberInput').value = s.fiber;
+      document.getElementById('goalAddedSugarInput').value = s.addedSugar;
+      document.getElementById('goalSatFatInput').value = s.satFat;
+      document.getElementById('aiGoalsPreview').classList.add('hidden');
+      showToast('Đã điền mục tiêu — bấm Lưu mục tiêu để áp dụng');
+    });
+
+    document.getElementById('dismissAiGoalsBtn')?.addEventListener('click', () => {
+      document.getElementById('aiGoalsPreview').classList.add('hidden');
+    });
+
   </script>
 </body>
 </html>
